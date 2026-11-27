@@ -1288,10 +1288,10 @@
       throw lastErr || new Error('Failed to download ' + relPath);
     }
 
-    async function bundleCoreForSystem(sysId, silent) {
+    async function bundleCoreForSystem(sysId, silent, coreOverride) {
       const sys = getSystemMeta(sysId);
       if (!sys || sys.id === 'html5') return;
-      const coreName = sys.cores[0];
+      const coreName = coreOverride || sys.cores[0];
 
       try {
         if (!silent) showToast('Bundling ' + sys.short + ' (' + coreName + ') emulator core…', 'info');
@@ -2257,8 +2257,11 @@
         // moved around when the CDN-fallback logic above was added and stopped a
         // plain string search from ever finding it — so this swap was silently
         // never firing, and bundling a core did nothing for raw-ROM games.)
+        // This now applies to BOTH live in-hub play and "Export Standalone HTML":
+        // whenever the core is bundled, the exported file embeds the engine and
+        // the ROM directly, so it never needs the network again to boot.
         const onlineBootRegex = /<script id="prism-raw-rom-online-boot">[\s\S]*?<\/script>/i;
-        if (!opts.forExport && isCoreBundled(targetCore) && onlineBootRegex.test(docText)) {
+        if (isCoreBundled(targetCore) && onlineBootRegex.test(docText)) {
           const offlineVfs = {};
           for (const asset of Object.values(hubState.sharedAssets || {})) {
             if (!asset || asset.category !== 'engine-core' || !asset.keyHint || !asset.content) continue;
@@ -2269,22 +2272,44 @@
           const serializedOfflineVfs = JSON.stringify(offlineVfs).replace(/<\/script>/gi, '<\\/script>');
           const offlineBootScript = generateFallbackPrismVfsBootScript(game.title, game.system, targetCore, game.romName || 'game.rom');
 
-          // Build the ROM's blob: URL here in the hub itself (same technique as
-          // the online path below) and hand it to the offline boot script through
-          // a plain global instead of a postMessage round-trip. This only works
-          // because the game document is mounted with iframe.srcdoc (see
-          // mountGameIntoIframe), which makes the iframe genuinely same-origin
-          // with the hub — a blob: URL minted here would NOT be fetchable from a
-          // cross-origin iframe, which is exactly the failure mode closed off below.
-          const romBytesForOffline = await resolveRomBytesAsync(game);
-          if (activeRomBlobUrl) {
-            try { URL.revokeObjectURL(activeRomBlobUrl); } catch (e) {}
-            activeRomBlobUrl = null;
+          let romHandoffScript;
+          if (opts.forExport) {
+            // A standalone export has no parent page around it at all — this
+            // document IS the top-level page once downloaded and reopened later.
+            // So the ROM is embedded as base64 right here and decoded by this
+            // same document's own inline script into real bytes, with zero
+            // network calls needed, ever, to get at them.
+            const b64RomForOffline = encodeBytesToBase64(await resolveRomBytesAsync(game));
+            romHandoffScript = [
+              '<script>',
+              '(function(){',
+              '  var _b64 = "' + b64RomForOffline + '";',
+              '  var _bin = atob(_b64);',
+              '  var _bytes = new Uint8Array(_bin.length);',
+              '  for (var _i = 0; _i < _bin.length; _i++) { _bytes[_i] = _bin.charCodeAt(_i); }',
+              '  window.__ARCADIA_PENDING_ROM__ = true;',
+              '  window.__ARCADIA_ROM_BYTES__ = _bytes;',
+              '})();',
+              '<\/script>'
+            ].join('\n');
+          } else {
+            // Live in-hub play: build the blob: URL here in the hub itself and
+            // hand it to the offline boot script through a plain global instead
+            // of a postMessage round-trip. This only works because the game
+            // document is mounted with iframe.srcdoc (see mountGameIntoIframe),
+            // which makes the iframe genuinely same-origin with the hub — a blob:
+            // URL minted here would NOT be fetchable from a cross-origin iframe.
+            const romBytesForOffline = await resolveRomBytesAsync(game);
+            if (activeRomBlobUrl) {
+              try { URL.revokeObjectURL(activeRomBlobUrl); } catch (e) {}
+              activeRomBlobUrl = null;
+            }
+            activeRomBlobUrl = URL.createObjectURL(new Blob([romBytesForOffline], { type: 'application/octet-stream' }));
+            romHandoffScript = '<script>window.__ARCADIA_PENDING_ROM__ = true; window.__ARCADIA_ROM_BLOB_URL__ = ' + JSON.stringify(activeRomBlobUrl) + ';<\/script>';
           }
-          activeRomBlobUrl = URL.createObjectURL(new Blob([romBytesForOffline], { type: 'application/octet-stream' }));
 
           const offlineMountBlock = [
-            '<script>window.__ARCADIA_PENDING_ROM__ = true; window.__ARCADIA_ROM_BLOB_URL__ = ' + JSON.stringify(activeRomBlobUrl) + ';<\/script>',
+            romHandoffScript,
             '<script id="vfs-data" type="application/json">' + serializedOfflineVfs + '<\/script>',
             '<script id="prism-offline-core-loader">\n' + offlineBootScript + '\n<\/script>'
           ].join('\n');
@@ -3568,6 +3593,26 @@
     async function exportSingleGame(gameId) {
       const game = hubState.games.find(g => g.id === gameId);
       if (!game) return;
+
+      let wentFullyOffline = false;
+      if (game.isRawRom) {
+        const targetCore = game.core || getSystemMeta(game.system).cores[0];
+        if (targetCore && targetCore !== 'native_html5') {
+          if (!isCoreBundled(targetCore)) {
+            // One-time download so the FILE never needs the network again — the
+            // export embeds this core's engine + wasm data directly, so opening
+            // the downloaded HTML later needs no internet to boot, only to fetch
+            // this now.
+            showToast('Downloading the emulator engine once so this export needs no internet afterward…', 'info');
+            await bundleCoreForSystem(game.system, true, targetCore);
+          }
+          wentFullyOffline = isCoreBundled(targetCore);
+          if (!wentFullyOffline) {
+            showToast('Could not reach the EmulatorJS CDN to bundle the engine — exporting a copy that still needs internet to boot. Try again with a connection, or use "Import Core from HTML" in Cores.', 'error');
+          }
+        }
+      }
+
       const html = await buildPlayableHtmlDocument(game, { forExport: true });
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -3578,7 +3623,13 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2500);
-      showToast('Exported standalone "' + game.title + '.html"', 'success');
+
+      showToast(
+        wentFullyOffline
+          ? 'Exported "' + game.title + '.html" — fully offline, no internet needed to boot it.'
+          : 'Exported standalone "' + game.title + '.html"',
+        'success'
+      );
     }
 
     /*************************************************************************
