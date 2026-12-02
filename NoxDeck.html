@@ -244,6 +244,7 @@
             <span><strong id="stat-cores-count" class="text-red-400 font-semibold">0</strong> offline cores</span>
             <span class="text-neutral-600">&bull;</span>
             <span>Size: <strong id="stat-total-size" class="text-white font-semibold">0 B</strong></span>
+            <span id="local-save-status" class="text-neutral-400" title="Checking this browser's local storage">Checking local save…</span>
           </div>
         </div>
       </div>
@@ -282,6 +283,10 @@
         <button type="button" onclick="exportCombinedHub()" class="px-4 py-2.5 rounded-xl bg-neutral-100 hover:bg-white text-neutral-950 text-xs sm:text-sm font-bold flex items-center gap-2 transition shadow-sm cursor-pointer">
           <i class="ph-bold ph-export text-base text-red-600"></i>
           <span id="export-hub-btn-label">Export NoxDeck</span>
+        </button>
+        <button type="button" onclick="confirmFactoryReset()" class="px-3.5 py-2.5 rounded-xl bg-neutral-950 hover:bg-red-950 border border-red-900/70 hover:border-red-700 text-red-300 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer" title="Clear NoxDeck library data and create a clean copy">
+          <i class="ph-bold ph-arrow-counter-clockwise"></i>
+          <span>Factory Reset</span>
         </button>
       </div>
     </header>
@@ -505,10 +510,15 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="bundleTopConsoleCores()" class="px-3 py-1.5 rounded-xl nox-btn-primary text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer">
-            <i class="ph-bold ph-sparkle"></i>
-            <span>Bundle Top 8 Cores</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="bundleTopConsoleCores()" class="px-3 py-1.5 rounded-xl nox-btn-primary text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer">
+              <i class="ph-bold ph-sparkle"></i>
+              <span>Bundle Top 8 Cores</span>
+            </button>
+            <button type="button" onclick="confirmUninstallAllCores()" class="px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-red-950 border border-neutral-700 hover:border-red-800 text-neutral-300 hover:text-red-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Remove all bundled offline emulator core files">
+              <i class="ph-bold ph-trash"></i><span>Uninstall All</span>
+            </button>
+          </div>
           <button type="button" onclick="closeCoresModal()" class="p-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 cursor-pointer">
             <i class="ph-bold ph-x text-lg"></i>
           </button>
@@ -901,6 +911,30 @@
      *************************************************************************/
     const SAVES_DB_NAME = 'noxdeck-v2-saves-db';
     const SAVES_STORE = 'game_saves';
+    const HUB_DB_NAME = 'noxdeck-v2-library-db';
+    const HUB_STATE_STORE = 'hub_state';
+    const ROM_DATA_STORE = 'rom_data';
+    // Version 2 repairs early installs whose existing database was created
+    // without both stores. IndexedDB only fires onupgradeneeded when the
+    // version changes, so version 1 could leave file:// users permanently
+    // without hub_state or rom_data after a partial first run.
+    const HUB_DB_VERSION = 2;
+    let hubPersistenceReady = false;
+    let hubResetInProgress = false;
+    let hubSaveTimer = null;
+    let hubSaveQueue = Promise.resolve();
+
+    function getHubPersistenceKey() {
+      return 'library:' + String(location.pathname || 'noxdeck').toLowerCase();
+    }
+
+    function setLocalSaveStatus(message, isError) {
+      const el = document.getElementById('local-save-status');
+      if (!el) return;
+      el.textContent = message;
+      el.className = isError ? 'text-amber-300' : 'text-emerald-400';
+      el.title = isError ? 'Browser storage could not confirm the latest save. Use Export NoxDeck or connect a Library Folder.' : 'Your library is saved in this browser profile. Browser storage settings can still clear it.';
+    }
 
     function openSavesDb() {
       return new Promise((resolve, reject) => {
@@ -915,6 +949,130 @@
       });
     }
 
+    function openHubDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(HUB_DB_NAME, HUB_DB_VERSION);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(HUB_STATE_STORE)) req.result.createObjectStore(HUB_STATE_STORE);
+          if (!req.result.objectStoreNames.contains(ROM_DATA_STORE)) req.result.createObjectStore(ROM_DATA_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function queueHubStateSave() {
+      if (!hubPersistenceReady || hubResetInProgress) return;
+      clearTimeout(hubSaveTimer);
+      setLocalSaveStatus('Saving changes…', false);
+      hubSaveTimer = setTimeout(() => {
+        hubSaveQueue = hubSaveQueue.then(() => persistHubStateNow()).catch(err => {
+          console.warn('[NoxDeck] Local library save failed:', err);
+          setLocalSaveStatus('Local save unavailable', true);
+        });
+      }, 350);
+    }
+
+    async function storePersistedRomBytes(gameId, bytes) {
+      if (!gameId || !bytes || !bytes.byteLength) return false;
+      const db = await openHubDb();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(ROM_DATA_STORE, 'readwrite');
+          const copy = new Uint8Array(bytes).slice();
+          tx.objectStore(ROM_DATA_STORE).put(copy, gameId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+        return true;
+      } finally { db.close(); }
+    }
+
+    async function loadPersistedRomBytes(gameId) {
+      const db = await openHubDb();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(ROM_DATA_STORE, 'readonly');
+          const req = tx.objectStore(ROM_DATA_STORE).get(gameId);
+          req.onsuccess = () => resolve(req.result ? new Uint8Array(req.result) : null);
+          req.onerror = () => reject(req.error);
+        });
+      } finally { db.close(); }
+    }
+
+    async function persistHubStateNow() {
+      if (!hubPersistenceReady) return;
+      const db = await openHubDb();
+      try {
+        const snapshot = Object.assign({}, hubState, {
+          games: hubState.games.map(game => {
+            const copy = Object.assign({}, game);
+            delete copy.romBytes;
+            copy.romStored = Boolean(game.romStored || (game.romBytes && game.romBytes.byteLength) || game.romBase64);
+            if (game.romStored || (game.romBytes && game.romBytes.byteLength) || game.romBase64) delete copy.romBase64;
+            return copy;
+          })
+        });
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction([HUB_STATE_STORE, ROM_DATA_STORE], 'readwrite');
+          const stateStore = tx.objectStore(HUB_STATE_STORE);
+          const romStore = tx.objectStore(ROM_DATA_STORE);
+          const liveIds = new Set(snapshot.games.map(game => game.id));
+          stateStore.put({ snapshot, savedAt: Date.now() }, getHubPersistenceKey());
+          for (const game of hubState.games) {
+            let bytes = game.romBytes;
+            if ((!bytes || !bytes.byteLength) && game.romBase64) {
+              try { bytes = decodeBase64ToBytes(game.romBase64); } catch (e) {}
+            }
+            if (bytes && bytes.byteLength) {
+              romStore.put(new Uint8Array(bytes).slice(), game.id);
+              game.romStored = true;
+            }
+          }
+          const keysReq = romStore.getAllKeys();
+          keysReq.onsuccess = () => {
+            for (const key of keysReq.result || []) if (!liveIds.has(key)) romStore.delete(key);
+          };
+          keysReq.onerror = () => reject(keysReq.error);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+        const missingRoms = hubState.games.some(game => !game.romStored && !game.romDiskFile && !game.romBase64 && !(game.romBytes && game.romBytes.byteLength));
+        setLocalSaveStatus(missingRoms ? 'A ROM needs local storage' : 'All changes saved', missingRoms);
+      } finally { db.close(); }
+    }
+
+    async function loadPersistedHubState() {
+      const db = await openHubDb();
+      try {
+        const record = await new Promise((resolve, reject) => {
+          const tx = db.transaction([HUB_STATE_STORE, ROM_DATA_STORE], 'readonly');
+          const stateReq = tx.objectStore(HUB_STATE_STORE).get(getHubPersistenceKey());
+          const keysReq = tx.objectStore(ROM_DATA_STORE).getAllKeys();
+          let savedRecord = null;
+          let romKeys = [];
+          stateReq.onsuccess = () => { savedRecord = stateReq.result || null; };
+          keysReq.onsuccess = () => { romKeys = keysReq.result || []; };
+          tx.oncomplete = () => resolve({ savedRecord, romKeys });
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+        if (!record.savedRecord || !record.savedRecord.snapshot) return false;
+        hubState = Object.assign(hubState, record.savedRecord.snapshot);
+        normalizeLoadedGames();
+        const romKeys = new Set(record.romKeys);
+        for (const game of hubState.games) game.romStored = romKeys.has(game.id);
+        return true;
+      } finally { db.close(); }
+    }
+
+    window.addEventListener('pagehide', () => {
+      if (!hubPersistenceReady || hubResetInProgress) return;
+      clearTimeout(hubSaveTimer);
+      hubSaveQueue = hubSaveQueue.then(() => persistHubStateNow()).catch(err => {
+        console.warn('[NoxDeck] Final local save failed:', err);
+      });
+    });
+
     async function persistGameSaveRecord(gameId, record) {
       hubState.saves[gameId] = record;
       try {
@@ -928,6 +1086,7 @@
       } catch (e) {
         console.warn('[NoxDeck Saves] IndexedDB write fallback:', e);
       }
+      queueHubStateSave();
       if (libraryDirHandle) {
         saveLibraryJsonToFolder().catch(() => {});
       }
@@ -1717,6 +1876,15 @@
 
     async function resolveRomBytesAsync(game) {
       if (game.romBytes && game.romBytes.length > 0) return game.romBytes;
+      if (game.romStored) {
+        try {
+          const stored = await loadPersistedRomBytes(game.id);
+          if (stored && stored.length > 0) {
+            game.romBytes = stored;
+            return game.romBytes;
+          }
+        } catch (e) { console.warn('[NoxDeck] Could not read locally saved ROM:', e); }
+      }
       if (game.romDiskFile && romsDirHandle) {
         game.romBytes = await readRomBytesFromDisk(game.romDiskFile);
         return game.romBytes;
@@ -1844,6 +2012,7 @@
           romBase64: g.romBase64 || '',
           romDiskFile: g.romDiskFile || '',
           romBytes: g.romBytes || null,
+          romStored: Boolean(g.romStored),
           totalSize: Number(g.totalSize) || 0,
           addedAt: Number(g.addedAt) || Date.now(),
           iconDataUrl: g.iconDataUrl || g.coverUrl || '',
@@ -2171,6 +2340,12 @@
             const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
             romGame.romDiskFile = await writeRomBytesToDisk(romGame.id, ext, bytes);
             romGame.romBytes = null;
+          }
+          try {
+            romGame.romStored = await storePersistedRomBytes(romGame.id, bytes);
+          } catch (storageErr) {
+            romGame.romStored = false;
+            console.warn('[NoxDeck] Could not save ROM to local browser storage:', storageErr);
           }
           hubState.games.unshift(romGame);
           addedCount++;
@@ -2851,6 +3026,8 @@
         '  window.EJS_threads = false;',
         '  window.EJS_disableDatabases = true;',
         '  window.EJS_disableAutoLang = true;',
+        '  // NoxDeck owns saves, cheats, restart, fullscreen, and exit; keep only emulator-specific tools.',
+        '  window.EJS_Buttons = { playPause:false, play:false, pause:false, restart:false, mute:false, unmute:false, fullscreen:false, enterFullscreen:false, exitFullscreen:false, saveState:false, loadState:false, screenRecord:false, cheat:false, saveSavFiles:false, loadSavFiles:false, quickSave:false, quickLoad:false, screenshot:false, cacheManager:false, exitEmulation:false, settings:true, volume:true, gamepad:true };',
         '  window.EJS_color = "#dc2626";',
         '  window.EJS_backgroundColor = "#050505";',
         '  window.EJS_defaultControls = ' + defaultControlsJson + ';',
@@ -3201,7 +3378,7 @@
         } else {
           showToast('Slot #1 is empty.', 'error');
         }
-      } else if ((msg.type === 'NOXDECK_SAVE_CAPTURED' || msg.type === 'NOXDECK_FINAL_EXIT_SAVE') && msg.gameId && msg.payload) {
+      } else if (!hubResetInProgress && (msg.type === 'NOXDECK_SAVE_CAPTURED' || msg.type === 'NOXDECK_FINAL_EXIT_SAVE') && msg.gameId && msg.payload) {
         const rec = getGameSaveRecord(msg.gameId);
         const now = Date.now();
         const { stateB64, sramB64, thumbnail } = msg.payload;
@@ -3709,6 +3886,7 @@
      * 12. RENDER LIBRARY BOARD, CUSTOM ICON CARDS & MODALS
      *************************************************************************/
     function renderAll() {
+      queueHubStateSave();
       document.getElementById('hub-title-display').textContent = hubState.hubTitle || 'NoxDeck';
       const autoPill = document.getElementById('autosave-interval-pill');
       if (autoPill) {
@@ -4051,7 +4229,7 @@
           '    </div>',
           '  </div>',
           bundled
-            ? '<span class="px-2.5 py-1 rounded-xl bg-red-600 text-white text-[11px] font-semibold shrink-0 flex items-center gap-1"><i class="ph-bold ph-check"></i> Bundled</span>'
+            ? '<button type="button" onclick="uninstallBundledCoresForSystem(\'' + sys.id + '\')" class="px-2.5 py-1 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-800/80 text-red-300 text-[11px] font-semibold shrink-0 transition cursor-pointer">Uninstall</button>'
             : '<button type="button" onclick="bundleCoreForSystem(\'' + sys.id + '\')" class="px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-red-600 border border-neutral-700 hover:border-red-500 text-neutral-200 hover:text-white text-[11px] font-semibold shrink-0 transition cursor-pointer">+ Bundle</button>',
           '</div>'
         ].join('\n');
@@ -4223,6 +4401,123 @@
       const fn = pendingConfirmFn;
       closeConfirmModal();
       if (typeof fn === 'function') fn();
+    }
+
+    function removeBundledCoreAssets(coreNames) {
+      let removed = false;
+      for (const [assetId, asset] of Object.entries(hubState.sharedAssets || {})) {
+        const key = asset && asset.keyHint;
+        if (key && key.startsWith('cores/') && Array.from(coreNames).some(core => key.startsWith('cores/' + core))) {
+          delete hubState.sharedAssets[assetId];
+          removed = true;
+        }
+      }
+      const hasAnyCore = Object.values(hubState.sharedAssets || {}).some(a => a && a.keyHint && a.keyHint.startsWith('cores/'));
+      if (!hasAnyCore) {
+        for (const [assetId, asset] of Object.entries(hubState.sharedAssets || {})) {
+          if (asset && asset.category === 'engine-core') delete hubState.sharedAssets[assetId];
+        }
+      }
+      return removed;
+    }
+
+    function uninstallBundledCoresForSystem(sysId) {
+      const sys = getSystemMeta(sysId);
+      if (!sys) return;
+      if (!removeBundledCoreAssets(new Set(sys.cores))) {
+        showToast('No bundled offline core files to remove for ' + sys.short + '.', 'info');
+        return;
+      }
+      renderAll();
+      renderCoresModalGrid();
+      if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+      showToast('Uninstalled offline ' + sys.short + ' core files. Games and saves were kept.', 'success');
+    }
+
+    function confirmUninstallAllCores() {
+      const count = Object.values(hubState.sharedAssets || {}).filter(a => a && a.keyHint && a.keyHint.startsWith('cores/')).length;
+      if (!count) { showToast('There are no bundled offline core files to remove.', 'info'); return; }
+      openConfirmModal('Uninstall all offline cores?', 'Remove all bundled emulator core files and their shared runtime files. Your ROMs, settings, and saves will stay. Games can still use the online emulator runtime.', 'Uninstall All', () => {
+        hubState.sharedAssets = {};
+        renderAll();
+        renderCoresModalGrid();
+        if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+        showToast('All bundled offline cores uninstalled. Your library and saves were kept.', 'success');
+      });
+    }
+
+    function confirmFactoryReset() {
+      openConfirmModal(
+        'Factory reset NoxDeck?',
+        'Clear NoxDeck library data, ROM copies, icons, saves, cheats, settings, folder link, and bundled offline cores from this browser. Files inside the linked folder are kept. This HTML will not be downloaded or replaced.',
+        'Reset NoxDeck',
+        factoryResetNoxDeck
+      );
+    }
+
+    async function factoryResetNoxDeck() {
+      hubResetInProgress = true;
+      clearTimeout(hubSaveTimer);
+      hubSaveTimer = null;
+      const linkedFolder = libraryDirHandle;
+      if (activePlayingGameId) returnToHub();
+      await new Promise(resolve => setTimeout(resolve, 180));
+      clearTimeout(hubSaveTimer);
+      hubSaveTimer = null;
+      await hubSaveQueue.catch(() => {});
+      hubState = {
+        version: '2.0', hubTitle: 'NoxDeck', keepUnusedCoresOnExport: true,
+        autosaveIntervalSec: 45, inputMode: 'auto', analogToDpadOn2D: true,
+        stickDeadzone: 0.15, buttonLayout: 'physical', sharedAssets: {},
+        games: [], saves: {}, cheats: {}
+      };
+      if (linkedFolder) {
+        try { await saveLibraryJsonToFolder(); } catch (e) {}
+      }
+      libraryDirHandle = null;
+      romsDirHandle = null;
+      hasStoredFolderHandle = false;
+      try {
+        await Promise.all([
+          clearIndexedDbStore(SAVES_DB_NAME, SAVES_STORE),
+          clearIndexedDbStore(HUB_DB_NAME, HUB_STATE_STORE),
+          clearIndexedDbStore(HUB_DB_NAME, ROM_DATA_STORE),
+          clearIndexedDbStore(FS_IDB_NAME, FS_IDB_STORE)
+        ]);
+        hubPersistenceReady = true;
+        await persistHubStateNow();
+      } catch (err) {
+        hubResetInProgress = false;
+        console.error('[NoxDeck] Factory reset storage clear failed:', err);
+        setLocalSaveStatus('Reset could not clear browser storage', true);
+        showToast('The screen was reset, but browser storage could not be cleared. Keep this file open and retry.', 'error');
+        return;
+      }
+      renderAll();
+      updateFolderUi();
+      hubResetInProgress = false;
+      showToast('NoxDeck reset. This copy is now empty.', 'success');
+    }
+
+    function clearIndexedDbStore(dbName, storeName) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(dbName);
+        request.onupgradeneeded = () => {
+          const stores = dbName === HUB_DB_NAME ? [HUB_STATE_STORE, ROM_DATA_STORE] : [storeName];
+          for (const store of stores) {
+            if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store);
+          }
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(storeName)) { db.close(); resolve(); return; }
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).clear();
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
     }
 
     function confirmDeleteInspectedGame() {
@@ -4408,15 +4703,24 @@
     /*************************************************************************
      * 13. PORTABLE NOXDECK EXPORTER (PRESERVES ROMS, CUSTOM ICONS & CORES)
      *************************************************************************/
-    function getExportableGames() {
-      return hubState.games.map(g => {
+    async function getExportableGames() {
+      return Promise.all(hubState.games.map(async g => {
         const clone = Object.assign({}, g);
-        if (g.romBytes && g.romBytes.length > 0) {
-          clone.romBase64 = g.romBase64 || encodeBytesToBase64(g.romBytes);
+        let romBytes = g.romBytes;
+        if ((!romBytes || !romBytes.length) && g.romStored) {
+          romBytes = await loadPersistedRomBytes(g.id);
         }
+        if ((!romBytes || !romBytes.length) && g.romDiskFile && romsDirHandle) {
+          romBytes = await readRomBytesFromDisk(g.romDiskFile);
+        }
+        if ((!romBytes || !romBytes.length) && g.romBase64) {
+          romBytes = decodeBase64ToBytes(g.romBase64);
+        }
+        if (romBytes && romBytes.length > 0) clone.romBase64 = encodeBytesToBase64(romBytes);
+        else throw new Error('ROM data is unavailable for ' + (g.title || g.rawFileName || 'a game') + '. Reconnect its Library Folder or re-add the ROM before exporting.');
         delete clone.romBytes;
         return clone;
-      });
+      }));
     }
 
     async function exportCombinedHub() {
@@ -4434,7 +4738,7 @@
         pruneOrphanedSharedAssets();
         const exportableState = Object.assign({}, hubState, {
           version: '2.0',
-          games: getExportableGames()
+          games: await getExportableGames()
         });
         const serializedBundle = JSON.stringify(exportableState).replace(/<\/script>/gi, '<\\/script>');
 
@@ -4519,8 +4823,28 @@
       if (!libraryDirHandle) {
         loadEmbeddedBundle();
       }
+      let restoredLocalLibrary = false;
+      try {
+        restoredLocalLibrary = await loadPersistedHubState();
+      } catch (err) {
+        console.warn('[NoxDeck] Local library restore unavailable:', err);
+        setLocalSaveStatus('Local storage unavailable', true);
+      }
       await loadAllPersistedSaves();
+      hubPersistenceReady = true;
       renderAll();
+      if (!restoredLocalLibrary) {
+        try { await persistHubStateNow(); }
+        catch (err) { console.warn('[NoxDeck] Initial local library save failed:', err); setLocalSaveStatus('Use Export or Library Folder', true); }
+      }
+      if (window.isSecureContext && navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().then(persistent => {
+          const status = document.getElementById('local-save-status');
+          if (status) status.title = persistent
+            ? 'Browser marked NoxDeck storage persistent. It remains until you clear browser data.'
+            : 'Saved in this browser profile. Browser storage limits or reset may clear it; Export NoxDeck makes a portable backup.';
+        }).catch(() => {});
+      }
     };
   </script>
 </body>
