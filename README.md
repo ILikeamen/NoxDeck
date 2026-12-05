@@ -9,5 +9,5 @@ NES, SNES, GBA, NDS, N64
 
 
 
-Emulation Credits & Licensing: This project uses EmulatorJS (licensed under GPLv3) to run RetroArch (licensed under GPLv3) and libretro emulation cores compiled to WebAssembly. All trademarks belong to their respective owners. This project is independent and not affiliated with or endorsed by the EmulatorJS, RetroArch, or libretro teams.
+- Emulation Credits & Licensing: This project uses EmulatorJS (licensed under GPLv3) to run RetroArch (licensed under GPLv3) and libretro emulation cores compiled to WebAssembly. All trademarks belong to their respective owners. This project is independent and not affiliated with or endorsed by the EmulatorJS, RetroArch, or libretro teams.
 
