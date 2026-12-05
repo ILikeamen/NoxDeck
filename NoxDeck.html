@@ -191,10 +191,13 @@
     "analogToDpadOn2D": true,
     "stickDeadzone": 0.15,
     "buttonLayout": "physical",
+    "uiPreferences": { "boardLayout": "grid", "sortBy": "recent", "favoritesOnly": false, "activeFilterSystem": "all" },
     "sharedAssets": {},
     "games": [],
     "saves": {},
-    "cheats": {}
+    "cheats": {},
+    "achievements": { "unlocked": {} },
+    "profile": { "displayName": "", "avatarDataUrl": "" }
   }
   </script>
 
@@ -224,6 +227,13 @@
     <span>Drop image onto any ROM card to assign its custom icon</span>
   </div>
 
+  <div id="welcome-back-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] opacity-0 pointer-events-none transition-all duration-500 -translate-y-3">
+    <div class="nox-glass rounded-2xl px-5 py-3 flex items-center gap-3 shadow-2xl border border-red-900/60">
+      <div id="welcome-back-avatar" class="w-9 h-9 rounded-xl overflow-hidden bg-red-950 border border-red-800/70 text-red-300 flex items-center justify-center shrink-0"><i class="ph-fill ph-hand-waving text-lg"></i></div>
+      <div class="min-w-0"><div id="welcome-back-title" class="text-sm font-bold text-white">Welcome back</div><div id="welcome-back-subtitle" class="text-[11px] text-neutral-400">Your library is ready.</div></div>
+    </div>
+  </div>
+
   <!-- =====================================================================
        MAIN HUB VIEW (LIBRARY BOARD)
        ===================================================================== -->
@@ -242,7 +252,7 @@
               <i class="ph-bold ph-pencil-simple text-sm"></i>
             </button>
             <span class="px-2.5 py-0.5 text-[11px] font-mono font-bold uppercase tracking-wider rounded-full bg-gradient-to-r from-red-600 to-red-800 text-white shadow-sm">
-              V2.2
+              V2.3
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400 font-medium mt-0.5">
@@ -253,6 +263,7 @@
             <span><strong id="stat-cores-count" class="text-red-400 font-semibold">0</strong> offline cores</span>
             <span class="text-neutral-600">&bull;</span>
             <span>Size: <strong id="stat-total-size" class="text-white font-semibold">0 B</strong></span>
+            <span>Total playtime: <strong id="stat-total-playtime" class="text-white font-semibold">0m</strong></span>
             <span id="local-save-status" class="text-neutral-400" title="Checking this browser's local storage">Checking local save…</span>
           </div>
         </div>
@@ -264,7 +275,7 @@
           <i class="ph-bold ph-plus-circle text-base"></i>
           <span>Add ROMs</span>
         </label>
-        <input id="file-upload-input" type="file" multiple accept=".z64,.n64,.v64,.nes,.fds,.unif,.sfc,.smc,.gba,.gb,.gbc,.dmg,.nds,.vb,.vboy,.bin,.cue,.iso,.cso,.chd,.pbp,.md,.gen,.smd,.sms,.gg,.32x,.pce,.ngp,.ngc,.ws,.wsc,.lnx,.a26,.a52,.a78,.j64,.jag,.d64,.prg,.tap,.adf,.dosz,.col,.cv,.vec,.zip,.7z,.html,.htm,.json" class="hidden" onchange="handleFileInput(event)">
+        <input id="file-upload-input" type="file" multiple accept=".z64,.n64,.v64,.nes,.fds,.unif,.sfc,.smc,.gba,.gb,.gbc,.dmg,.nds,.vb,.vboy,.bin,.cue,.iso,.cso,.chd,.pbp,.md,.gen,.smd,.sms,.gg,.32x,.pce,.ngp,.ngc,.ws,.wsc,.lnx,.a26,.a52,.a78,.j64,.jag,.d64,.prg,.tap,.adf,.dosz,.exe,.col,.cv,.vec,.zip,.7z,.html,.htm,.json" class="hidden" onchange="handleFileInput(event)">
 
         <button type="button" onclick="openCoresModal()" class="nox-btn-subtle px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer">
           <i class="ph-duotone ph-cpu text-red-400 text-base"></i>
@@ -330,7 +341,7 @@
           </button>
         </div>
 
-        <select id="sort-select" aria-label="Sort ROMs by" onchange="renderGameBoard()" class="nox-input px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+        <select id="sort-select" aria-label="Sort ROMs by" onchange="saveUiPreferences(); renderGameBoard()" class="nox-input px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
           <option value="recent">Recently Added</option>
           <option value="played">Recently Played</option>
           <option value="alpha">A &rarr; Z</option>
@@ -341,6 +352,15 @@
         <button type="button" id="favorites-filter-btn" onclick="toggleFavoritesFilter()" aria-pressed="false" title="Show only favorited ROMs" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
           <i class="ph-fill ph-star text-sm"></i>
           <span class="hidden sm:inline">Favorites</span>
+        </button>
+        <button type="button" onclick="openProfileModal()" title="Player profile and backups" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i class="ph-duotone ph-user-circle text-red-400 text-sm"></i>
+          <span class="hidden sm:inline">Profile</span><span id="hub-profile-score" class="px-1.5 py-0.5 rounded-md bg-amber-950/60 text-amber-200 border border-amber-800/50 text-[10px] font-mono">0 GS</span>
+        </button>
+        <button type="button" onclick="openAchievementsModal()" title="View NoxDeck achievements" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i class="ph-fill ph-trophy text-amber-400 text-sm"></i>
+          <span class="hidden sm:inline">Achievements</span>
+          <span id="achievements-unlocked-pill" class="px-1.5 py-0.5 rounded-md bg-neutral-900 text-amber-300 border border-neutral-700 text-[10px] font-mono font-bold">0/12</span>
         </button>
 
         <div class="flex items-center rounded-xl bg-neutral-900 border border-neutral-800 p-0.5">
@@ -405,6 +425,10 @@
           <i class="ph-fill ph-check-circle text-red-500"></i>
           <span id="player-autosave-text">Autosave Ready</span>
         </span>
+        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-300 text-[10px] font-mono font-medium shrink-0" title="Total playtime for this game">
+          <i class="ph-fill ph-clock text-red-400"></i>
+          <span id="player-playtime-text">0m</span>
+        </span>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -417,6 +441,17 @@
         <button type="button" onclick="triggerManualAutosaveNow()" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Save Rolling Autosave + Native Battery Now">
           <i class="ph-bold ph-floppy-disk text-red-400"></i>
           <span class="hidden md:inline">Save</span>
+        </button>
+
+
+        <button type="button" onclick="openAchievementsModal()" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="View NoxDeck achievements">
+          <i class="ph-fill ph-trophy text-amber-400 text-sm"></i>
+          <span class="hidden md:inline">Awards</span>
+        </button>
+        <button type="button" onclick="openProfileModal()" aria-label="View player profile" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="View your NoxDeck profile and GamerScore">
+          <i class="ph-duotone ph-user-circle text-red-400 text-sm"></i>
+          <span class="hidden md:inline">Profile</span>
+          <span id="player-profile-score" class="hidden lg:inline px-1.5 py-0.5 rounded-md bg-amber-950/60 text-amber-200 border border-amber-800/50 text-[10px] font-mono">0 GS</span>
         </button>
 
         <button type="button" onclick="togglePlayerDrawer('saves')" id="player-saves-btn" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
@@ -461,6 +496,8 @@
       </div>
       <div id="player-drawer-body" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
     </aside>
+
+
   </div>
 
   <!-- =====================================================================
@@ -506,6 +543,95 @@
         </button>
       </div>
       <div id="cheats-modal-body" class="p-6 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================================
+       NOXDECK ACHIEVEMENTS & PLAYTIME MODAL
+       ===================================================================== -->
+  <div id="achievements-modal" role="dialog" aria-modal="true" aria-labelledby="achievements-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) closeAchievementsModal()">
+    <div class="bg-neutral-900 max-w-4xl w-full rounded-3xl border border-neutral-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950/80">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-950 text-amber-300 border border-amber-800/70 flex items-center justify-center">
+            <i class="ph-fill ph-trophy text-2xl"></i>
+          </div>
+          <div>
+            <h3 id="achievements-modal-title" class="text-lg font-display font-bold text-white">Achievements &amp; Playtime</h3>
+            <p class="text-xs text-neutral-400">Your NoxDeck milestones, tracked locally with your library</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAchievementsModal()" aria-label="Close achievements dialog" class="p-2 rounded-xl hover:bg-neutral-800 text-neutral-400 hover:text-white cursor-pointer">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <div id="achievements-modal-body" class="p-6 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PLAYER PROFILE (LOCAL PROFILE, AVATAR, GAMERSCORE & PORTABLE BACKUP)
+       ===================================================================== -->
+  <div id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) closeProfileModal()">
+    <div class="bg-neutral-900 max-w-4xl w-full rounded-3xl border border-neutral-700 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 border-b border-neutral-800 bg-neutral-950/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-red-950 text-red-300 border border-red-800/70 flex items-center justify-center"><i class="ph-duotone ph-user-circle text-2xl"></i></div>
+          <div class="min-w-0"><h3 id="profile-modal-title" class="text-lg font-display font-bold text-white">Player Profile</h3><p class="text-xs text-neutral-400">Your NoxDeck identity, achievements and portable progress</p></div>
+        </div>
+        <button type="button" onclick="closeProfileModal()" aria-label="Close profile" class="p-2 rounded-xl hover:bg-neutral-800 text-neutral-400"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <section class="rounded-2xl border border-neutral-800 bg-gradient-to-br from-neutral-950 via-neutral-950 to-red-950/30 p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="w-20 h-20 rounded-2xl border border-neutral-700 bg-neutral-900 overflow-hidden shrink-0 flex items-center justify-center shadow-lg">
+              <img id="profile-avatar-preview" alt="Player profile icon" class="hidden w-full h-full object-cover">
+              <div id="profile-avatar-placeholder" class="w-full h-full flex items-center justify-center text-2xl font-display font-bold text-red-300">ND</div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div id="profile-display-name-preview" class="text-xl sm:text-2xl font-display font-bold text-white truncate">NoxDeck Player</div>
+              <div id="profile-rank-label" class="text-xs text-neutral-400 mt-1">New Player · Building your collection</div>
+              <div class="flex flex-wrap items-center gap-2 mt-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/60 border border-amber-800/60 text-amber-200 text-sm font-bold"><i class="ph-fill ph-trophy"></i><span id="profile-gamerscore-value">0 GS</span></span>
+                <span class="px-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-700 text-neutral-300 text-xs"><span id="profile-unlocks-value">0 achievements</span></span>
+              </div>
+            </div>
+            <div class="sm:text-right shrink-0"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Your score</div><div id="profile-score-caption" class="text-xs text-amber-300 mt-1">NoxDeck Gamerscore</div></div>
+          </div>
+        </section>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Playtime</div><div id="profile-playtime-value" class="text-lg font-display font-bold text-white mt-1">0m</div></div>
+          <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Sessions</div><div id="profile-sessions-value" class="text-lg font-display font-bold text-white mt-1">0</div></div>
+          <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Games played</div><div id="profile-games-value" class="text-lg font-display font-bold text-white mt-1">0</div></div>
+          <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Systems explored</div><div id="profile-systems-value" class="text-lg font-display font-bold text-white mt-1">0</div></div>
+        </div>
+
+        <section class="rounded-2xl bg-neutral-950 border border-neutral-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3"><div><div class="text-sm font-semibold text-white">Customize your profile</div><p class="text-[11px] text-neutral-500 mt-0.5">Choose a display name and a small square profile icon.</p></div><i class="ph-duotone ph-user-gear text-xl text-red-400"></i></div>
+          <div><label for="profile-display-name" class="block text-xs font-semibold text-neutral-300 mb-1.5">Display name</label><input id="profile-display-name" maxlength="32" type="text" oninput="updateProfileNamePreview()" class="nox-input w-full px-3.5 py-2.5 rounded-xl text-sm" placeholder="What should NoxDeck call you?"><p class="text-[11px] text-neutral-500 mt-1.5">No password and no online NoxDeck account. Your name stays with this local library and your profile backup.</p></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="profile-avatar-input" class="nox-btn-primary px-3 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer inline-flex items-center gap-1.5"><i class="ph-bold ph-image"></i> Choose profile icon</label>
+            <input id="profile-avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="handleProfileAvatarUpload(event)">
+            <button type="button" onclick="clearProfileAvatar()" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs font-semibold">Remove icon</button>
+            <span class="text-[10px] text-neutral-500">PNG, JPG, WebP or GIF · optimized locally</span>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <div class="flex items-end justify-between gap-3"><div><h4 class="text-sm font-bold text-white flex items-center gap-2"><i class="ph-fill ph-medal text-amber-400"></i> Individual game achievements</h4><p class="text-[11px] text-neutral-500 mt-0.5">Earn NoxDeck Gamerscore by playing each title.</p></div><span id="profile-game-achievement-count" class="text-[10px] font-mono text-amber-300">0 unlocked</span></div>
+          <div id="profile-game-achievements" class="space-y-3"><p class="text-xs text-neutral-500">Play a game to start earning achievements.</p></div>
+        </section>
+
+        <section class="rounded-2xl bg-neutral-950 border border-neutral-800 p-4">
+          <div class="flex items-center justify-between gap-3"><div><div class="text-sm font-semibold text-white">Portable profile backup</div><p class="text-[11px] text-neutral-400 mt-1">Export or restore your name, profile icon, GamerScore, playtime, individual achievements. ROMs and emulator save files are not included.</p></div><i class="ph-duotone ph-file-json text-2xl text-red-400 shrink-0"></i></div>
+          <div class="flex flex-wrap gap-2 mt-3"><button type="button" onclick="exportNoxDeckProfile()" class="nox-btn-primary px-3 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5"><i class="ph-bold ph-export"></i> Export Profile</button><label for="profile-import-input" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"><i class="ph-bold ph-arrow-square-in"></i> Import Profile</label><input id="profile-import-input" type="file" accept=".json,application/json" class="hidden" onchange="importNoxDeckProfile(event)"></div>
+        </section>
+
+
+      </div>
+      <div class="px-6 py-3.5 border-t border-neutral-800 bg-neutral-950/70 flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="nox-btn-subtle px-4 py-2 rounded-xl text-xs font-semibold">Close</button><button type="button" onclick="savePlayerProfile()" class="nox-btn-primary px-5 py-2 rounded-xl text-xs font-semibold text-white">Save Profile</button></div>
     </div>
   </div>
 
@@ -630,6 +756,7 @@
               <option value="keyboard">Keyboard Only</option>
             </select>
           </div>
+        </div>
         </div>
       </div>
 
@@ -874,6 +1001,8 @@
       return SYSTEMS_DB.find(s => s.id === sysId) || SYSTEMS_DB[0];
     }
 
+    const SUPPORTED_ROM_EXTENSIONS = new Set(SYSTEMS_DB.flatMap(system => system.exts));
+
     /*************************************************************************
      * 2. GLOBAL APPLICATION STATE (NOXDECK V2.0)
      *************************************************************************/
@@ -886,10 +1015,13 @@
       analogToDpadOn2D: true,
       stickDeadzone: 0.15,
       buttonLayout: 'physical',
+      uiPreferences: { boardLayout: 'grid', sortBy: 'recent', favoritesOnly: false, activeFilterSystem: 'all' },
       sharedAssets: {},
       games: [],
       saves: {},
-      cheats: {}
+      cheats: {},
+      achievements: { unlocked: {} },
+      profile: { displayName: '', avatarDataUrl: '' }
     };
 
     let activeFilterSystem = 'all';
@@ -898,6 +1030,13 @@
     let isLaunchingGame = false;
     let activePlayingGameId = null;
     let activePlayerBlobUrl = null;
+    let activeSessionGameId = null;
+    let activeSessionStartedAt = null;
+    let activeSessionPersistedSeconds = 0;
+    let activeSessionCounted = false;
+    let playtimeTimerHandle = null;
+    let activeSessionLastFlushAt = 0;
+    let activeRomRequestToken = null;
     let inspectingGameId = null;
     let inspectorDraftIconUrl = '';
     let inspectorDraftIconFit = 'cover';
@@ -913,6 +1052,7 @@
     let parentGamepadRafId = null;
     let testerRafId = null;
     let lastKnownPadCount = 0;
+    // written to browser storage, the hub bundle, or portable profile exports.
 
     // 2D consoles where mirroring Left Stick -> D-Pad makes Xbox/PS4/PS5 controllers feel effortless
     const TWO_D_SYSTEMS = new Set([
@@ -1083,6 +1223,7 @@
     }
 
     window.addEventListener('pagehide', () => {
+      flushActivePlaytime();
       if (!hubPersistenceReady || hubResetInProgress) return;
       clearTimeout(hubSaveTimer);
       hubSaveQueue = hubSaveQueue.then(() => persistHubStateNow()).catch(err => {
@@ -1092,44 +1233,48 @@
 
     async function persistGameSaveRecord(gameId, record) {
       hubState.saves[gameId] = record;
+      let db = null;
       try {
-        const db = await openSavesDb();
+        db = await openSavesDb();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(SAVES_STORE, 'readwrite');
           tx.objectStore(SAVES_STORE).put(record, gameId);
           tx.oncomplete = () => resolve(true);
-          tx.onerror = () => reject(tx.error);
+          tx.onerror = tx.onabort = () => reject(tx.error || new Error('Save database transaction failed.'));
         });
       } catch (e) {
         console.warn('[NoxDeck Saves] IndexedDB write fallback:', e);
+      } finally {
+        if (db) db.close();
       }
       queueHubStateSave();
-      if (libraryDirHandle) {
-        saveLibraryJsonToFolder().catch(() => {});
-      }
+      if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
     }
 
     async function loadAllPersistedSaves() {
+      let db = null;
       try {
-        const db = await openSavesDb();
+        db = await openSavesDb();
         const tx = db.transaction(SAVES_STORE, 'readonly');
         const store = tx.objectStore(SAVES_STORE);
         const keysReq = store.getAllKeys();
         const valsReq = store.getAll();
-        await new Promise((resolve) => {
+        await new Promise((resolve, reject) => {
           tx.oncomplete = () => {
             const keys = keysReq.result || [];
             const vals = valsReq.result || [];
             for (let i = 0; i < keys.length; i++) {
-              if (!hubState.saves[keys[i]] && vals[i]) {
-                hubState.saves[keys[i]] = vals[i];
-              }
+              if (!hubState.saves[keys[i]] && vals[i]) hubState.saves[keys[i]] = vals[i];
             }
             resolve(true);
           };
-          tx.onerror = () => resolve(false);
+          tx.onerror = tx.onabort = () => reject(tx.error || new Error('Save database read failed.'));
         });
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[NoxDeck Saves] Could not restore browser saves:', e);
+      } finally {
+        if (db) db.close();
+      }
     }
 
     function getGameSaveRecord(gameId) {
@@ -1581,28 +1726,35 @@
     function fsIdbOpen() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(FS_IDB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(FS_IDB_STORE);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(FS_IDB_STORE)) req.result.createObjectStore(FS_IDB_STORE);
+        };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
     async function fsIdbGet(key) {
       const db = await fsIdbOpen();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(FS_IDB_STORE, 'readonly');
-        const req = tx.objectStore(FS_IDB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(FS_IDB_STORE, 'readonly');
+          const req = tx.objectStore(FS_IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+          tx.onabort = () => reject(tx.error || new Error('Folder handle lookup was aborted.'));
+        });
+      } finally { db.close(); }
     }
     async function fsIdbSet(key, val) {
       const db = await fsIdbOpen();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(FS_IDB_STORE, 'readwrite');
-        tx.objectStore(FS_IDB_STORE).put(val, key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error);
-      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(FS_IDB_STORE, 'readwrite');
+          tx.objectStore(FS_IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = tx.onabort = () => reject(tx.error || new Error('Could not save the folder handle.'));
+        });
+      } finally { db.close(); }
     }
 
     function supportsFileSystemAccess() {
@@ -1848,21 +2000,30 @@
         }
         if (libraryDirHandle) await saveLibraryJsonToFolder();
         if (!silent) showToast('Bundled ' + sys.short + ' (' + coreName + ') for offline export!', 'success');
+        return true;
       } catch (err) {
         console.error('[NoxDeck] Bundle core error:', err);
         if (!silent) showToast('Could not download ' + sys.short + ' core right now. Check your connection.', 'error');
+        return false;
       }
     }
 
     async function bundleTopConsoleCores() {
       const topIds = ['n64', 'gba', 'snes', 'nes', 'gb', 'nds', 'psx', 'segaMD'];
       showToast('Bundling Top 8 Console Cores into NoxDeck...', 'info');
+      let succeeded = 0;
       for (const id of topIds) {
-        await bundleCoreForSystem(id, true);
+        if (await bundleCoreForSystem(id, true)) succeeded++;
       }
       renderAll();
       renderCoresModalGrid();
-      showToast('Bundled Top 8 Console Cores! They stay inside your exported NoxDeck file.', 'success');
+      const failed = topIds.length - succeeded;
+      showToast(
+        failed === 0
+          ? 'All 8 console cores are bundled and ready for export.'
+          : succeeded + ' of 8 cores bundled. ' + failed + ' failed; retry those individually when your connection is stable.',
+        failed === 0 ? 'success' : 'error'
+      );
     }
 
     function toggleKeepUnusedCores(checked) {
@@ -1962,13 +2123,31 @@
 
     function detectSystemForRomFile(fileName, bytes) {
       const ext = (fileName.split('.').pop() || '').toLowerCase();
+      const name = String(fileName || '').toLowerCase().replace(/[_-]+/g, ' ');
 
-      // If it's a .zip archive, peek inside to see if it holds a console ROM
+      // ISO/CUE/CHD are shared by several disc systems. Filename clues improve
+      // the default guess; the Configure ROM panel remains the final override.
+      if (['bin', 'cue', 'chd', 'iso'].includes(ext)) {
+        if (/\b(sega\s*cd|mega\s*cd|sonic\s*cd)\b/.test(name)) return getSystemMeta('segaCD');
+        if (/\b(sega\s*saturn|saturn)\b/.test(name)) return getSystemMeta('segaSaturn');
+        if (/\b(pc\s*fx|pcfx)\b/.test(name)) return getSystemMeta('pcfx');
+        if (/\b(pc\s*engine|turbografx|turbo\s*grafx|tg\s*16)\b/.test(name)) return getSystemMeta('pce');
+        if (/\b(psp|playstation\s*portable)\b/.test(name)) return getSystemMeta('psp');
+        if (/\b(ps1|psx|playstation)\b/.test(name)) return getSystemMeta('psx');
+      }
+
+      // If it's a .zip archive, peek inside to see if it holds a console ROM.
       if (ext === 'zip' && bytes && bytes.length > 30) {
         const innerNames = inspectZipInnerFileNames(bytes);
         for (const inner of innerNames) {
           const innerExt = (inner.split('.').pop() || '').toLowerCase();
           if (innerExt && innerExt !== 'zip' && innerExt !== 'txt' && innerExt !== 'nfo') {
+            const innerName = inner.toLowerCase().replace(/[_-]+/g, ' ');
+            if (/\b(sega\s*cd|mega\s*cd)\b/.test(innerName)) return getSystemMeta('segaCD');
+            if (/\b(saturn)\b/.test(innerName)) return getSystemMeta('segaSaturn');
+            if (/\b(pc\s*fx|pcfx)\b/.test(innerName)) return getSystemMeta('pcfx');
+            if (/\b(pc\s*engine|turbografx|tg\s*16)\b/.test(innerName)) return getSystemMeta('pce');
+            if (/\b(psp|playstation\s*portable)\b/.test(innerName)) return getSystemMeta('psp');
             const match = SYSTEMS_DB.find(s => s.id !== 'arcade' && s.id !== 'neogeo' && s.exts.includes(innerExt));
             if (match) return match;
           }
@@ -2006,36 +2185,65 @@
 
     function normalizeLoadedGames() {
       if (!Array.isArray(hubState.games)) hubState.games = [];
-      if (!hubState.sharedAssets) hubState.sharedAssets = {};
-      if (!hubState.saves) hubState.saves = {};
-      if (!hubState.cheats) hubState.cheats = {};
+      hubState.games = hubState.games.filter(g => g && typeof g === 'object' && !Array.isArray(g));
+      if (!hubState.sharedAssets || typeof hubState.sharedAssets !== 'object' || Array.isArray(hubState.sharedAssets)) hubState.sharedAssets = {};
+      if (!hubState.saves || typeof hubState.saves !== 'object' || Array.isArray(hubState.saves)) hubState.saves = {};
+      if (!hubState.cheats || typeof hubState.cheats !== 'object' || Array.isArray(hubState.cheats)) hubState.cheats = {};
+      if (!hubState.achievements || typeof hubState.achievements !== 'object' || Array.isArray(hubState.achievements)) hubState.achievements = { unlocked: {} };
+      if (!hubState.achievements.unlocked || typeof hubState.achievements.unlocked !== 'object' || Array.isArray(hubState.achievements.unlocked)) hubState.achievements.unlocked = {};
+      if (!hubState.profile || typeof hubState.profile !== 'object' || Array.isArray(hubState.profile)) hubState.profile = { displayName: '' };
+      hubState.profile.displayName = String(hubState.profile.displayName || '').trim().slice(0, 32);
+      hubState.profile.avatarDataUrl = sanitizeProfileAvatarDataUrl(hubState.profile.avatarDataUrl || '');
+      if (!hubState.uiPreferences || typeof hubState.uiPreferences !== 'object' || Array.isArray(hubState.uiPreferences)) {
+        hubState.uiPreferences = { boardLayout: 'grid', sortBy: 'recent', favoritesOnly: false, activeFilterSystem: 'all' };
+      }
+      if (!['grid', 'sections', 'list'].includes(hubState.uiPreferences.boardLayout)) hubState.uiPreferences.boardLayout = 'grid';
+      if (!['recent', 'played', 'alpha', 'system', 'size'].includes(hubState.uiPreferences.sortBy)) hubState.uiPreferences.sortBy = 'recent';
+      hubState.uiPreferences.favoritesOnly = Boolean(hubState.uiPreferences.favoritesOnly);
+      if (hubState.uiPreferences.activeFilterSystem !== 'all' && !SYSTEMS_DB.some(sys => sys.id === hubState.uiPreferences.activeFilterSystem)) {
+        hubState.uiPreferences.activeFilterSystem = 'all';
+      }
       if (!['auto', 'gamepad', 'keyboard'].includes(hubState.inputMode)) hubState.inputMode = 'auto';
       if (typeof hubState.analogToDpadOn2D !== 'boolean') hubState.analogToDpadOn2D = true;
       if (typeof hubState.stickDeadzone !== 'number' || Number.isNaN(hubState.stickDeadzone)) hubState.stickDeadzone = 0.15;
       if (hubState.buttonLayout !== 'nintendo') hubState.buttonLayout = 'physical';
 
+      const seenGameIds = new Set();
       hubState.games = hubState.games.map(g => {
         const sys = getSystemMeta(g.system);
+        let gameId = String(g.id || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,128}$/.test(gameId) || ['__proto__', 'prototype', 'constructor'].includes(gameId) || seenGameIds.has(gameId)) {
+          gameId = 'rom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+          while (seenGameIds.has(gameId)) gameId = 'rom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+        }
+        seenGameIds.add(gameId);
         let core = g.core || sys.cores[0];
-        if (core === 'native_html5') core = sys.cores[0];
+        // Only allow cores explicitly associated with this detected console.
+        // This prevents stale or malformed imported metadata from constructing
+        // unexpected runtime asset paths.
+        if (core === 'native_html5' || !sys.cores.includes(core)) core = sys.cores[0];
         return {
-          id: g.id || ('rom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          id: gameId,
           title: g.title || 'Untitled ROM',
           rawFileName: g.rawFileName || g.romName || 'game.rom',
           romName: g.romName || g.rawFileName || 'game.rom',
           system: sys.id,
           core: core,
-          inputMode: g.inputMode || 'default',
+          inputMode: ['default', 'auto', 'gamepad', 'keyboard'].includes(g.inputMode) ? g.inputMode : 'default',
           romBase64: g.romBase64 || '',
-          romDiskFile: g.romDiskFile || '',
+          romDiskFile: (typeof g.romDiskFile === 'string' && /^[a-zA-Z0-9_.-]{1,240}$/.test(g.romDiskFile) && g.romDiskFile !== '.' && g.romDiskFile !== '..') ? g.romDiskFile : '',
           romBytes: g.romBytes || null,
           romStored: Boolean(g.romStored),
           totalSize: Number(g.totalSize) || 0,
           addedAt: Number(g.addedAt) || Date.now(),
           lastPlayedAt: Number(g.lastPlayedAt) || 0,
+          playtimeSeconds: Math.max(0, Math.floor(Number(g.playtimeSeconds) || 0)),
+          playSessions: Math.max(0, Math.floor(Number(g.playSessions) || 0)),
+          longestSessionSeconds: Math.max(0, Math.floor(Number(g.longestSessionSeconds) || 0)),
           favorite: Boolean(g.favorite),
           iconDataUrl: g.iconDataUrl || g.coverUrl || '',
-          iconFit: g.iconFit || 'cover'
+          iconFit: g.iconFit || 'cover',
+          noxAchievementUnlocks: sanitizeGameAchievementUnlocks(g.noxAchievementUnlocks)
         };
       });
 
@@ -2299,9 +2507,128 @@
     /*************************************************************************
      * 9. FILE UPLOAD & SMART DRAG-AND-DROP (ROMS VS CUSTOM ICONS)
      *************************************************************************/
+    async function mergeImportedLibraryBundle(bundle) {
+      if (!bundle || typeof bundle !== 'object' || !Array.isArray(bundle.games)) {
+        throw new Error('This file does not contain a valid NoxDeck library backup.');
+      }
+
+      const existingIds = new Set(hubState.games.map(game => String(game.id)));
+      const incomingIds = new Set();
+      const acceptedGames = [];
+      let skippedDuplicates = 0;
+      let skippedMissingRoms = 0;
+
+      for (const rawGame of bundle.games) {
+        if (!rawGame || typeof rawGame !== 'object' || Array.isArray(rawGame)) {
+          skippedMissingRoms++;
+          continue;
+        }
+
+        const game = Object.assign({}, rawGame);
+        let gameId = String(game.id || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,128}$/.test(gameId) || ['__proto__', 'prototype', 'constructor'].includes(gameId)) {
+          gameId = 'rom_import_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        }
+
+        // Re-importing the same backup should not create duplicate cards or
+        // accidentally attach a second game to the first game's save record.
+        if (existingIds.has(gameId) || incomingIds.has(gameId)) {
+          skippedDuplicates++;
+          continue;
+        }
+
+        let hasBase64 = false;
+        if (typeof game.romBase64 === 'string' && game.romBase64.length > 0) {
+          const compactBase64 = game.romBase64.replace(/\s/g, '');
+          hasBase64 = compactBase64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(compactBase64);
+          if (hasBase64) game.romBase64 = compactBase64;
+        }
+        const hasBytes = Boolean(game.romBytes && (game.romBytes.byteLength || game.romBytes.length));
+        let hasDiskFile = false;
+        let hasStoredRom = false;
+
+        if (!hasBase64 && !hasBytes && typeof game.romDiskFile === 'string' && /^[a-zA-Z0-9_.-]{1,240}$/.test(game.romDiskFile) && game.romDiskFile !== '.' && game.romDiskFile !== '..' && romsDirHandle) {
+          try {
+            await romsDirHandle.getFileHandle(game.romDiskFile);
+            hasDiskFile = true;
+          } catch (e) {}
+        }
+        if (!hasBase64 && !hasBytes && !hasDiskFile && game.romStored) {
+          try {
+            const stored = await loadPersistedRomBytes(gameId);
+            hasStoredRom = Boolean(stored && stored.byteLength);
+          } catch (e) {}
+        }
+
+        if (!hasBase64 && !hasBytes && !hasDiskFile && !hasStoredRom) {
+          skippedMissingRoms++;
+          continue;
+        }
+
+        game.id = gameId;
+        acceptedGames.push(game);
+        existingIds.add(gameId);
+        incomingIds.add(gameId);
+      }
+
+      let importedAchievements = 0;
+      const incomingUnlocks = bundle.achievements && bundle.achievements.unlocked && typeof bundle.achievements.unlocked === 'object'
+        ? bundle.achievements.unlocked : {};
+      for (const definition of ACHIEVEMENT_DEFINITIONS) {
+        const timestamp = Number(incomingUnlocks[definition.id]);
+        if (timestamp > 0 && !hubState.achievements.unlocked[definition.id]) {
+          hubState.achievements.unlocked[definition.id] = timestamp;
+          importedAchievements++;
+        }
+      }
+
+      let importedAssets = 0;
+      if (bundle.sharedAssets && typeof bundle.sharedAssets === 'object' && !Array.isArray(bundle.sharedAssets)) {
+        const assetEntries = Object.entries(bundle.sharedAssets);
+        for (const [assetId, assetValue] of assetEntries) {
+          // Ignore unsafe object-property names from untrusted backup JSON.
+          if (['__proto__', 'prototype', 'constructor'].includes(assetId)) continue;
+          hubState.sharedAssets[assetId] = assetValue;
+          importedAssets++;
+        }
+      }
+      for (const game of acceptedGames) {
+        const id = game.id;
+        if (bundle.saves && Object.prototype.hasOwnProperty.call(bundle.saves, id)) {
+          hubState.saves[id] = bundle.saves[id];
+        }
+        if (bundle.cheats && Object.prototype.hasOwnProperty.call(bundle.cheats, id)) {
+          hubState.cheats[id] = bundle.cheats[id];
+        }
+      }
+
+      if (acceptedGames.length) {
+        hubState.games = acceptedGames.concat(hubState.games);
+        normalizeLoadedGames();
+        pruneOrphanedSharedAssets();
+      }
+
+      evaluateAchievements(false);
+      return {
+        added: acceptedGames.length,
+        skippedDuplicates,
+        skippedMissingRoms,
+        changed: acceptedGames.length > 0 || importedAssets > 0 || importedAchievements > 0
+      };
+    }
+
+    function showBackupImportSummary(result) {
+      const parts = [];
+      parts.push('Imported ' + result.added + ' ROM' + (result.added === 1 ? '' : 's'));
+      if (result.skippedDuplicates) parts.push(result.skippedDuplicates + ' duplicate' + (result.skippedDuplicates === 1 ? '' : 's') + ' skipped');
+      if (result.skippedMissingRoms) parts.push(result.skippedMissingRoms + ' entr' + (result.skippedMissingRoms === 1 ? 'y' : 'ies') + ' skipped because ROM data was unavailable');
+      showToast(parts.join(' · '), result.changed || result.skippedDuplicates ? 'success' : 'error');
+    }
+
     async function processUploadedFiles(fileList) {
       if (!fileList || fileList.length === 0) return;
       let addedCount = 0;
+      let importedStateChanged = false;
       const newlyAddedIds = [];
 
       for (const file of Array.from(fileList)) {
@@ -2315,42 +2642,35 @@
           if (lower.endsWith('.html') || lower.endsWith('.htm')) {
             const text = await file.text();
             const match = text.match(/<script\s+id=["'](?:noxdeck-hub-bundle|prism-hub-bundle)["'][^>]*>([\s\S]*?)<\/script>/i);
-            if (match && match[1]) {
-              const importedBundle = JSON.parse(match[1]);
-              if (importedBundle.sharedAssets) Object.assign(hubState.sharedAssets, importedBundle.sharedAssets);
-              if (importedBundle.saves) Object.assign(hubState.saves, importedBundle.saves);
-              if (importedBundle.cheats) Object.assign(hubState.cheats, importedBundle.cheats);
-              if (Array.isArray(importedBundle.games)) {
-                for (const g of importedBundle.games) {
-                  if (g.romBase64 || g.romBytes || g.romDiskFile) {
-                    hubState.games.unshift(g);
-                    addedCount++;
-                  }
-                }
-                normalizeLoadedGames();
-                pruneOrphanedSharedAssets();
-                showToast('Imported ' + addedCount + ' ROM(s) & custom icons from NoxDeck backup!', 'success');
-                continue;
-              }
+            if (!match || !match[1]) {
+              showToast('This HTML file is not a NoxDeck export.', 'error');
+              continue;
             }
-            showToast('Standalone HTML games are not supported. Drop ROM files or a NoxDeck export instead.', 'error');
+            const importedBundle = JSON.parse(match[1]);
+            const result = await mergeImportedLibraryBundle(importedBundle);
+            addedCount += result.added;
+            importedStateChanged = importedStateChanged || result.changed;
+            showBackupImportSummary(result);
             continue;
           }
 
           if (lower.endsWith('.json')) {
             const parsed = JSON.parse(await file.text());
-            if (parsed && Array.isArray(parsed.games)) {
-              if (parsed.sharedAssets) Object.assign(hubState.sharedAssets, parsed.sharedAssets);
-              if (parsed.saves) Object.assign(hubState.saves, parsed.saves);
-              if (parsed.cheats) Object.assign(hubState.cheats, parsed.cheats);
-              for (const g of parsed.games) {
-                hubState.games.unshift(g);
-                addedCount++;
-              }
-              normalizeLoadedGames();
-              showToast('Imported NoxDeck JSON backup!', 'success');
+            if (!parsed || !Array.isArray(parsed.games)) {
+              showToast('This JSON file is not a NoxDeck library backup.', 'error');
               continue;
             }
+            const result = await mergeImportedLibraryBundle(parsed);
+            addedCount += result.added;
+            importedStateChanged = importedStateChanged || result.changed;
+            showBackupImportSummary(result);
+            continue;
+          }
+
+          const extension = (file.name.split('.').pop() || '').toLowerCase();
+          if (!SUPPORTED_ROM_EXTENSIONS.has(extension)) {
+            showToast('Unsupported file type: ' + file.name, 'error');
+            continue;
           }
 
           const buf = await file.arrayBuffer();
@@ -2376,14 +2696,17 @@
         }
       }
 
-      if (addedCount > 0) {
+      if (addedCount > 0 || importedStateChanged) {
         pruneOrphanedSharedAssets();
         renderAll();
         if (libraryDirHandle) {
           await saveLibraryJsonToFolder();
-          showToast('Added ' + addedCount + ' ROM' + (addedCount > 1 ? 's' : '') + ' to your Library Folder.', 'success');
-        } else {
+          if (addedCount > 0) showToast('Added ' + addedCount + ' ROM' + (addedCount > 1 ? 's' : '') + ' to your Library Folder.', 'success');
+          else showToast('Imported backup assets and saved your Library Folder.', 'success');
+        } else if (addedCount > 0) {
           showToast('Added ' + addedCount + ' ROM' + (addedCount > 1 ? 's' : '') + ' to NoxDeck!', 'success');
+        } else {
+          showToast('Imported backup assets into NoxDeck.', 'success');
         }
         warnAboutDuplicateRoms(newlyAddedIds);
       }
@@ -2933,13 +3256,20 @@
         '  // Step 1: Receive raw ROM bytes from NoxDeck parent frame',
         '  setStatus("Transferring ROM into emulator...");',
         '  const romPayload = await new Promise((resolve, reject) => {',
-        '    const timeout = setTimeout(() => reject(new Error("Timed out waiting for ROM bytes from NoxDeck.")), 12000);',
+        '    let reqTimer = null;',
+        '    const timeout = setTimeout(() => {',
+        '      if (reqTimer) clearInterval(reqTimer);',
+        '      window.removeEventListener("message", onMsg);',
+        '      reject(new Error("Timed out waiting for ROM bytes from NoxDeck."));',
+        '    }, 12000);',
         '    function onMsg(ev) {',
         '      if (ev.data && ev.data.type === "NOXDECK_INIT_ROM") {',
         '        clearTimeout(timeout);',
-        '        clearInterval(reqTimer);',
+        '        if (reqTimer) clearInterval(reqTimer);',
         '        window.removeEventListener("message", onMsg);',
-        '        if (!ev.data.bytes || ev.data.bytes.length === 0) {',
+        '        if (ev.data.error) {',
+        '          reject(new Error(String(ev.data.error)));',
+        '        } else if (!ev.data.bytes || ev.data.bytes.length === 0) {',
         '          reject(new Error("ROM data is empty. If using a Library Folder, reconnect it first."));',
         '        } else {',
         '          resolve(ev.data);',
@@ -2948,7 +3278,7 @@
         '    }',
         '    window.addEventListener("message", onMsg);',
         '    window.parent.postMessage({ type: "NOXDECK_REQUEST_ROM" }, "*");',
-        '    const reqTimer = setInterval(() => window.parent.postMessage({ type: "NOXDECK_REQUEST_ROM" }, "*"), 220);',
+        '    reqTimer = setInterval(() => window.parent.postMessage({ type: "NOXDECK_REQUEST_ROM" }, "*"), 1000);',
         '  }).catch(err => {',
         '    setStatus(err.message || "Could not load ROM.", true);',
         '    return null;',
@@ -3003,7 +3333,7 @@
         '      return s;',
         '    }',
         '',
-        '    const origFetch = window.fetch.bind(window);',
+'    const origFetch = window.fetch.bind(window);',
         '    window.fetch = async function(input, init) {',
         '      const u = typeof input === "string" ? input : (input && input.url) || "";',
         '      const mapped = resolveOfflineUrl(u);',
@@ -3085,9 +3415,9 @@
         '      }',
         '    } catch (e) {}',
         '    try { window.parent.postMessage({ type: "NOXDECK_BOOT_STATUS", text: "Running", isError: false }, "*"); } catch (e) {}',
-        '  };',
+'  };',
         '',
-        '  // Dismiss loading overlay once EmulatorJS mounts its canvas or Start UI',
+'  // Dismiss loading overlay once EmulatorJS mounts its canvas or Start UI',
         '  const mountWatch = setInterval(() => {',
         '    const root = document.getElementById("game");',
         '    if (!root) return;',
@@ -3174,6 +3504,13 @@
         closeInspectorModal();
 
         activePlayingGameId = game.id;
+        if (playtimeTimerHandle) clearInterval(playtimeTimerHandle);
+        playtimeTimerHandle = null;
+        activeSessionGameId = game.id;
+        activeSessionStartedAt = null;
+        activeSessionPersistedSeconds = 0;
+        activeSessionCounted = false;
+        activeSessionLastFlushAt = 0;
         pendingBootStatePayload = initialStateB64 || null;
         const sys = getSystemMeta(game.system);
 
@@ -3185,6 +3522,7 @@
         document.getElementById('player-game-icon').innerHTML = renderGameIconElement(game, 'w-full h-full', 'text-sm');
         populatePlayerCoreSelect(game);
         updatePlayerCheatBadge(game.id);
+        updatePlaytimeIndicator();
         refreshControllerStatus();
 
         const rec = getGameSaveRecord(game.id);
@@ -3207,6 +3545,7 @@
 
     async function mountGameIntoIframe(game, forceOnlineCdn) {
       const wrapper = document.getElementById('iframe-wrapper');
+      activeRomRequestToken = null;
       wrapper.innerHTML = '';
 
       if (activePlayerBlobUrl) {
@@ -3260,19 +3599,25 @@
 
     function requestCaptureFromIframe(mode, slotIndex) {
       const iframe = document.getElementById('active-game-iframe');
-      if (!iframe || !iframe.contentWindow) return;
+      if (!iframe || !iframe.contentWindow) return false;
       try {
         iframe.contentWindow.postMessage({
           type: 'NOXDECK_CAPTURE_SAVE',
           mode: mode || 'autosave',
           slotIndex: slotIndex
         }, '*');
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        console.warn('[NoxDeck] Could not request save capture:', e);
+        return false;
+      }
     }
 
     function triggerManualAutosaveNow() {
-      requestCaptureFromIframe('autosave');
-      showToast('Updated Rolling Autosave & Native Battery Save!', 'success');
+      showToast(
+        requestCaptureFromIframe('autosave') ? 'Save requested. Waiting for the emulator…' : 'The game is not ready to save yet.',
+        'info'
+      );
     }
 
     async function restartActiveGame(forceOnlineCdn) {
@@ -3285,8 +3630,10 @@
     }
 
     function returnToHub() {
+      stopPlaytimeTracking();
       stopAutosaveLoop();
       stopParentGamepadBridge();
+      activeRomRequestToken = null;
       closePlayerDrawer();
 
       const wrapper = document.getElementById('iframe-wrapper');
@@ -3383,24 +3730,45 @@
     // Global Message Listener from Game Iframe
     window.addEventListener('message', async event => {
       if (!event.data || !event.data.type) return;
+      const iframe = document.getElementById('active-game-iframe');
+      // Emulator messages are accepted only from the iframe NoxDeck mounted.
+      // This blocks unrelated windows/frames from requesting ROMs or changing saves.
+      if (!iframe || event.source !== iframe.contentWindow) return;
       const msg = event.data;
 
       if (msg.type === 'NOXDECK_REQUEST_ROM') {
         const game = hubState.games.find(g => g.id === activePlayingGameId);
-        const iframe = document.getElementById('active-game-iframe');
-        if (game && iframe && iframe.contentWindow) {
+        if (!game || !iframe.contentWindow || activeRomRequestToken?.iframe === iframe) return;
+        const transferToken = { iframe, gameId: game.id };
+        activeRomRequestToken = transferToken;
+        try {
           const romBytes = await resolveRomBytesAsync(game);
+          if (activeRomRequestToken !== transferToken ||
+              document.getElementById('active-game-iframe') !== iframe ||
+              activePlayingGameId !== game.id) return;
           iframe.contentWindow.postMessage({
             type: 'NOXDECK_INIT_ROM',
             bytes: romBytes,
             fileName: game.romName || game.rawFileName || (game.title + '.rom')
           }, '*');
+        } catch (err) {
+          console.error('[NoxDeck] ROM transfer failed:', err);
+          if (activeRomRequestToken === transferToken && document.getElementById('active-game-iframe') === iframe) {
+            iframe.contentWindow.postMessage({
+              type: 'NOXDECK_INIT_ROM',
+              bytes: new Uint8Array(0),
+              error: 'Could not read this ROM. Reconnect its Library Folder or re-add the file, then retry.'
+            }, '*');
+          }
         }
       } else if (msg.type === 'NOXDECK_RETRY_ONLINE') {
         restartActiveGame(true);
       } else if (msg.type === 'NOXDECK_GAME_BOOTED') {
+        if (msg.gameId !== activePlayingGameId) return;
         const game = hubState.games.find(g => g.id === msg.gameId);
-        const iframe = document.getElementById('active-game-iframe');
+        if (game) {
+          startPlaytimeTracking(game.id);
+        }
         if (game && iframe && iframe.contentWindow) {
           const rec = getGameSaveRecord(game.id);
           if (rec.nativeSram && rec.nativeSram.sramB64) {
@@ -3420,8 +3788,10 @@
       } else if (msg.type === 'NOXDECK_HUB_RETURN') {
         returnToHub();
       } else if (msg.type === 'NOXDECK_HOTKEY_QUICKSAVE') {
-        requestCaptureFromIframe('slot', 0);
-        showToast('Quick-saved to Slot #1 (F5)', 'success');
+        showToast(
+          requestCaptureFromIframe('slot', 0) ? 'Quick-save requested for Slot #1…' : 'The game is not ready to save yet.',
+          'info'
+        );
       } else if (msg.type === 'NOXDECK_HOTKEY_QUICKLOAD' && activePlayingGameId) {
         const rec = getGameSaveRecord(activePlayingGameId);
         if (rec.slots[0] && rec.slots[0].stateB64) {
@@ -3430,10 +3800,15 @@
         } else {
           showToast('Slot #1 is empty.', 'error');
         }
-      } else if (!hubResetInProgress && (msg.type === 'NOXDECK_SAVE_CAPTURED' || msg.type === 'NOXDECK_FINAL_EXIT_SAVE') && msg.gameId && msg.payload) {
+      } else if (!hubResetInProgress && (msg.type === 'NOXDECK_SAVE_CAPTURED' || msg.type === 'NOXDECK_FINAL_EXIT_SAVE') && msg.gameId && msg.payload && typeof msg.payload === 'object') {
+        const isFinalExitCapture = msg.type === 'NOXDECK_FINAL_EXIT_SAVE';
+        const knownGame = hubState.games.some(game => game.id === msg.gameId);
+        if (!knownGame || (!isFinalExitCapture && msg.gameId !== activePlayingGameId)) return;
         const rec = getGameSaveRecord(msg.gameId);
         const now = Date.now();
-        const { stateB64, sramB64, thumbnail } = msg.payload;
+        const stateB64 = typeof msg.payload.stateB64 === 'string' ? msg.payload.stateB64 : '';
+        const sramB64 = typeof msg.payload.sramB64 === 'string' ? msg.payload.sramB64 : '';
+        const thumbnail = typeof msg.payload.thumbnail === 'string' ? msg.payload.thumbnail : '';
 
         if (sramB64) {
           rec.nativeSram = {
@@ -3443,7 +3818,11 @@
           };
         }
 
-        if (msg.mode === 'slot' && typeof msg.slotIndex === 'number') {
+        if (msg.mode === 'slot') {
+          if (!Number.isInteger(msg.slotIndex) || msg.slotIndex < 0 || msg.slotIndex >= 5) {
+            console.warn('[NoxDeck] Ignored an invalid save-slot index:', msg.slotIndex);
+            return;
+          }
           rec.slots[msg.slotIndex] = {
             stateB64: stateB64 || sramB64 || '',
             thumbnail: thumbnail || '',
@@ -3629,12 +4008,15 @@
       if (e.key === 'Escape') {
         closeSavesModal();
         closeCheatsModal();
+        closeAchievementsModal();
         closeCoresModal();
         closeInspectorModal();
         closeAutosaveSettingsModal();
         closeInputSettingsModal();
         closeEditHubTitleModal();
         closeConfirmModal();
+        closeProfileModal();
+        closeRASettingsModal();
         closePlayerDrawer();
         return;
       }
@@ -3648,13 +4030,21 @@
           togglePlayerFullscreen();
         } else if (e.key === 'F5') {
           e.preventDefault();
-          requestCaptureFromIframe('slot', 0);
-          showToast('Quick-saved to Slot #1', 'success');
+          showToast(
+            requestCaptureFromIframe('slot', 0) ? 'Quick-save requested for Slot #1…' : 'The game is not ready to save yet.',
+            'info'
+          );
         } else if (e.key === 'F8') {
           e.preventDefault();
           const rec = getGameSaveRecord(activePlayingGameId);
           if (rec.slots[0]?.stateB64) loadStateIntoActiveGame(activePlayingGameId, rec.slots[0].stateB64);
+          else showToast('Slot #1 is empty.', 'error');
         }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+        // Ctrl/Cmd+O opens the ROM picker without triggering the browser's
+        // built-in Open File dialog.
+        e.preventDefault();
+        document.getElementById('file-upload-input').click();
       } else if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         document.getElementById('search-input').focus();
@@ -3763,6 +4153,7 @@
 
     function loadStateIntoActiveGame(gameId, stateB64) {
       const iframe = document.getElementById('active-game-iframe');
+      if (gameId !== activePlayingGameId) return;
       if (iframe && iframe.contentWindow && stateB64) {
         iframe.contentWindow.postMessage({ type: 'NOXDECK_LOAD_STATE', stateB64 }, '*');
         showToast('State restored!', 'success');
@@ -3779,6 +4170,7 @@
     }
 
     async function deleteStateSlot(gameId, idx) {
+      if (!Number.isInteger(idx) || idx < 0 || idx >= 5) return;
       const rec = getGameSaveRecord(gameId);
       rec.slots[idx] = null;
       await persistGameSaveRecord(gameId, rec);
@@ -3955,6 +4347,7 @@
         inputIcon.className = (mode === 'keyboard' ? 'ph-duotone ph-keyboard' : 'ph-duotone ph-game-controller') + ' text-red-400 text-base';
       }
       renderStats();
+      evaluateAchievements(false);
       renderSystemFilterPills();
       renderGameBoard();
     }
@@ -3976,6 +4369,579 @@
       return new Date(ts).toLocaleDateString();
     }
 
+    function formatPlaytime(seconds) {
+      const value = Math.max(0, Math.floor(Number(seconds) || 0));
+      const hours = Math.floor(value / 3600);
+      const minutes = Math.floor((value % 3600) / 60);
+      const remainingSeconds = value % 60;
+      if (hours) return hours + 'h ' + minutes + 'm';
+      if (minutes) return minutes + 'm ' + remainingSeconds + 's';
+      return remainingSeconds + 's';
+    }
+
+    const ACHIEVEMENT_DEFINITIONS = [
+      { id: 'first-boot', points: 25, title: 'First Boot', description: 'Successfully start your first game.', icon: 'ph-power', target: 1, unit: 'sessions', progress: stats => stats.sessions },
+      { id: 'one-hour', points: 25, title: 'Just One More Run', description: 'Spend one hour playing across your library.', icon: 'ph-hourglass-medium', target: 3600, unit: 'time', progress: stats => stats.totalPlaytime },
+      { id: 'five-hours', points: 50, title: 'Getting Comfortable', description: 'Reach five hours of total playtime.', icon: 'ph-clock-countdown', target: 18000, unit: 'time', progress: stats => stats.totalPlaytime },
+      { id: 'ten-hours', points: 75, title: 'Regular Player', description: 'Reach ten hours of total playtime.', icon: 'ph-calendar-check', target: 36000, unit: 'time', progress: stats => stats.totalPlaytime },
+      { id: 'one-day', points: 100, title: 'Time Capsule', description: 'Accumulate 24 hours of playtime.', icon: 'ph-hourglass-high', target: 86400, unit: 'time', progress: stats => stats.totalPlaytime },
+      { id: 'three-systems', points: 25, title: 'System Explorer', description: 'Play games from three different systems.', icon: 'ph-compass-tool', target: 3, unit: 'systems', progress: stats => stats.systemsPlayed },
+      { id: 'six-systems', points: 50, title: 'Hardware Historian', description: 'Play games from six different systems.', icon: 'ph-books', target: 6, unit: 'systems', progress: stats => stats.systemsPlayed },
+      { id: 'ten-games', points: 50, title: 'The Collection Grows', description: 'Boot ten different games.', icon: 'ph-game-controller', target: 10, unit: 'games', progress: stats => stats.uniqueGames },
+      { id: 'twenty-five-sessions', points: 50, title: 'Back for More', description: 'Start 25 gaming sessions.', icon: 'ph-repeat', target: 25, unit: 'sessions', progress: stats => stats.sessions },
+      { id: 'fifty-sessions', points: 100, title: 'A Regular Around Here', description: 'Start 50 gaming sessions.', icon: 'ph-medal', target: 50, unit: 'sessions', progress: stats => stats.sessions },
+      { id: 'marathon', points: 100, title: 'Marathon Mode', description: 'Play continuously for two hours in one session.', icon: 'ph-fire', target: 7200, unit: 'time', progress: stats => stats.longestSession },
+      { id: 'five-hours-one-game', points: 75, title: 'Main Game Energy', description: 'Spend five hours with a single game.', icon: 'ph-crown', target: 18000, unit: 'time', progress: stats => stats.mostPlayedGameSeconds }
+    ];
+
+    const GAME_ACHIEVEMENT_DEFINITIONS = [
+      { id: 'first-launch', points: 25, title: 'First Launch', description: 'Boot this game for the first time.', icon: 'ph-power', target: 1, unit: 'sessions', progress: game => Math.max(0, Number(game.playSessions) || 0) },
+      { id: 'one-hour', points: 50, title: 'One Hour In', description: 'Spend one hour with this game.', icon: 'ph-hourglass-medium', target: 3600, unit: 'time', progress: game => getEffectiveGamePlaytimeSeconds(game) },
+      { id: 'five-hours', points: 100, title: 'Dedicated Player', description: 'Spend five hours with this game.', icon: 'ph-crown', target: 18000, unit: 'time', progress: game => getEffectiveGamePlaytimeSeconds(game) }
+    ];
+
+    function sanitizeGameAchievementUnlocks(source) {
+      const clean = {};
+      if (!source || typeof source !== 'object' || Array.isArray(source)) return clean;
+      for (const item of GAME_ACHIEVEMENT_DEFINITIONS) {
+        const timestamp = Number(source[item.id]);
+        if (Number.isFinite(timestamp) && timestamp > 0) clean[item.id] = Math.floor(timestamp);
+      }
+      return clean;
+    }
+
+    function sanitizeProfileAvatarDataUrl(value) {
+      const data = String(value || '');
+      if (data.length > 300000) return '';
+      return /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) ? data : '';
+    }
+
+    function getNoxDeckGamerscore() {
+      const globalUnlocked = hubState.achievements?.unlocked || {};
+      let score = ACHIEVEMENT_DEFINITIONS.reduce((sum, item) => sum + (globalUnlocked[item.id] ? item.points : 0), 0);
+      for (const game of hubState.games || []) {
+        const local = game.noxAchievementUnlocks || {};
+        score += GAME_ACHIEVEMENT_DEFINITIONS.reduce((sum, item) => sum + (local[item.id] ? item.points : 0), 0);
+      }
+      return score;
+    }
+
+    function getNoxDeckUnlockedAchievementCount() {
+      const globalUnlocked = ACHIEVEMENT_DEFINITIONS.filter(item => Boolean(hubState.achievements?.unlocked?.[item.id])).length;
+      const gameUnlocked = (hubState.games || []).reduce((sum, game) => sum + GAME_ACHIEVEMENT_DEFINITIONS.filter(item => Boolean(game.noxAchievementUnlocks?.[item.id])).length, 0);
+      return globalUnlocked + gameUnlocked;
+    }
+
+    function getNoxDeckRank(score) {
+      if (score >= 2500) return 'NoxDeck Legend';
+      if (score >= 1500) return 'Arcade Master';
+      if (score >= 750) return 'NoxDeck Veteran';
+      if (score >= 350) return 'Collection Explorer';
+      if (score >= 100) return 'Rising Player';
+      return 'New Player';
+    }
+
+    function renderGameAchievementGroup(game) {
+      const unlocks = sanitizeGameAchievementUnlocks(game.noxAchievementUnlocks);
+      const earned = GAME_ACHIEVEMENT_DEFINITIONS.filter(item => unlocks[item.id]).length;
+      const earnedPoints = GAME_ACHIEVEMENT_DEFINITIONS.reduce((sum, item) => sum + (unlocks[item.id] ? item.points : 0), 0);
+      const items = GAME_ACHIEVEMENT_DEFINITIONS.map(item => {
+        const raw = Math.max(0, Math.floor(item.progress(game)));
+        const value = Math.min(item.target, raw);
+        const done = Boolean(unlocks[item.id]);
+        const pct = Math.min(100, Math.round((value / item.target) * 100));
+        const progressText = item.unit === 'time' ? formatPlaytime(value) + ' / ' + formatPlaytime(item.target) : value + ' / ' + item.target + ' sessions';
+        return '<div class="rounded-xl border ' + (done ? 'border-amber-800/60 bg-amber-950/20' : 'border-neutral-800 bg-neutral-900/70') + ' p-3 flex gap-2.5 min-w-0">' +
+          '<div class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center ' + (done ? 'bg-amber-900/60 text-amber-300' : 'bg-neutral-800 text-neutral-500') + '"><i class="ph-fill ' + item.icon + '"></i></div>' +
+          '<div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold ' + (done ? 'text-amber-200' : 'text-white') + '">' + escapeHtml(item.title) + '</div><span class="text-[10px] font-mono shrink-0 ' + (done ? 'text-amber-300' : 'text-neutral-500') + '">' + (done ? 'UNLOCKED' : '+' + item.points + ' GS') + '</span></div>' +
+          '<div class="text-[10px] text-neutral-500 mt-0.5">' + escapeHtml(item.description) + '</div>' +
+          '<div class="h-1 rounded-full bg-neutral-800 overflow-hidden mt-2"><div class="h-full rounded-full ' + (done ? 'bg-amber-400' : 'bg-red-600') + '" style="width:' + pct + '%"></div></div>' +
+          '<div class="text-[10px] font-mono text-neutral-500 mt-1">' + escapeHtml(done && unlocks[item.id] ? new Date(unlocks[item.id]).toLocaleDateString() : progressText) + '</div></div></div>';
+      }).join('');
+      return '<section class="rounded-2xl border border-neutral-800 bg-neutral-950/70 p-3.5 space-y-3">' +
+        '<div class="flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm font-bold text-white truncate">' + escapeHtml(game.title || 'Untitled game') + '</div><div class="text-[10px] text-neutral-500 mt-0.5">' + escapeHtml((getSystemMeta(game.system)?.short || game.system || 'Game').toUpperCase()) + ' · ' + escapeHtml(formatPlaytime(getEffectiveGamePlaytimeSeconds(game))) + ' played</div></div><span class="text-[10px] font-mono text-amber-300 shrink-0">' + earned + '/3 · ' + earnedPoints + ' GS</span></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' + items + '</div></section>';
+    }
+
+    function getActiveSessionElapsedSeconds() {
+      if (!activeSessionStartedAt || !activeSessionGameId) return 0;
+      return Math.max(0, Math.floor((Date.now() - activeSessionStartedAt) / 1000));
+    }
+
+    function getEffectiveGamePlaytimeSeconds(game) {
+      if (!game) return 0;
+      let total = Math.max(0, Math.floor(Number(game.playtimeSeconds) || 0));
+      if (activeSessionGameId === game.id && activeSessionStartedAt) {
+        total += Math.max(0, getActiveSessionElapsedSeconds() - activeSessionPersistedSeconds);
+      }
+      return total;
+    }
+
+    function getAchievementStats() {
+      const games = Array.isArray(hubState.games) ? hubState.games : [];
+      const playedGames = games.filter(game => Number(game.playSessions) > 0);
+      const totalPlaytime = games.reduce((sum, game) => sum + getEffectiveGamePlaytimeSeconds(game), 0);
+      const sessions = games.reduce((sum, game) => sum + Math.max(0, Number(game.playSessions) || 0), 0);
+      const systemsPlayed = new Set(playedGames.map(game => game.system)).size;
+      const mostPlayedGameSeconds = games.reduce((max, game) => Math.max(max, getEffectiveGamePlaytimeSeconds(game)), 0);
+      const longestSavedSession = games.reduce((max, game) => Math.max(max, Number(game.longestSessionSeconds) || 0), 0);
+      const longestSession = Math.max(longestSavedSession, getActiveSessionElapsedSeconds());
+      return { totalPlaytime, sessions, systemsPlayed, uniqueGames: playedGames.length, mostPlayedGameSeconds, longestSession };
+    }
+
+    function updateAchievementsPill() {
+      const el = document.getElementById('achievements-unlocked-pill');
+      if (!el) return;
+      const unlocked = hubState.achievements && hubState.achievements.unlocked ? hubState.achievements.unlocked : {};
+      const count = ACHIEVEMENT_DEFINITIONS.filter(item => Boolean(unlocked[item.id])).length;
+      el.textContent = count + '/' + ACHIEVEMENT_DEFINITIONS.length;
+      const scoreEl = document.getElementById('hub-profile-score');
+      const score = getNoxDeckGamerscore() + ' GS';
+      if (scoreEl) scoreEl.textContent = score;
+      const playerScoreEl = document.getElementById('player-profile-score');
+      if (playerScoreEl) playerScoreEl.textContent = score;
+    }
+
+    function evaluateAchievements(showNotifications = true) {
+      if (!hubState.achievements || typeof hubState.achievements !== 'object') hubState.achievements = { unlocked: {} };
+      if (!hubState.achievements.unlocked || typeof hubState.achievements.unlocked !== 'object') hubState.achievements.unlocked = {};
+      const stats = getAchievementStats();
+      const newlyUnlocked = [];
+      const newlyUnlockedForGames = [];
+      let changed = false;
+      for (const definition of ACHIEVEMENT_DEFINITIONS) {
+        if (!hubState.achievements.unlocked[definition.id] && definition.progress(stats) >= definition.target) {
+          hubState.achievements.unlocked[definition.id] = Date.now();
+          newlyUnlocked.push(definition);
+          changed = true;
+        }
+      }
+      for (const game of hubState.games || []) {
+        game.noxAchievementUnlocks = sanitizeGameAchievementUnlocks(game.noxAchievementUnlocks);
+        for (const definition of GAME_ACHIEVEMENT_DEFINITIONS) {
+          if (!game.noxAchievementUnlocks[definition.id] && definition.progress(game) >= definition.target) {
+            game.noxAchievementUnlocks[definition.id] = Date.now();
+            newlyUnlockedForGames.push({ definition, game });
+            changed = true;
+          }
+        }
+      }
+      updateAchievementsPill();
+      if (changed) {
+        queueHubStateSave();
+        if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+      }
+      if (showNotifications) {
+        newlyUnlocked.forEach(item => showToast('Achievement unlocked: ' + item.title + ' · +' + item.points + ' GS', 'success'));
+        newlyUnlockedForGames.forEach(({ definition, game }) => showToast(definition.title + ' · ' + game.title + ' · +' + definition.points + ' GS', 'success'));
+      }
+      if (!document.getElementById('profile-modal')?.classList.contains('hidden')) renderProfileDashboard();
+      return newlyUnlocked.concat(newlyUnlockedForGames.map(x => x.definition));
+    }
+
+    function renderAchievementsModal() {
+      const body = document.getElementById('achievements-modal-body');
+      if (!body) return;
+      const stats = getAchievementStats();
+      const unlocked = hubState.achievements && hubState.achievements.unlocked ? hubState.achievements.unlocked : {};
+      const unlockedCount = ACHIEVEMENT_DEFINITIONS.filter(item => Boolean(unlocked[item.id])).length;
+      const pct = Math.round((unlockedCount / ACHIEVEMENT_DEFINITIONS.length) * 100);
+      const gamerScore = getNoxDeckGamerscore();
+      const playedGames = (hubState.games || []).filter(game => Number(game.playSessions) > 0).sort((a, b) => (Number(b.lastPlayedAt) || 0) - (Number(a.lastPlayedAt) || 0));
+      const gameAchievementGroups = playedGames.map(renderGameAchievementGroup).join('');
+      const cards = ACHIEVEMENT_DEFINITIONS.map(item => {
+        const value = Math.min(item.target, Math.max(0, Math.floor(item.progress(stats))));
+        const done = Boolean(unlocked[item.id]);
+        const percent = Math.min(100, Math.round((value / item.target) * 100));
+        const progressText = item.unit === 'time'
+          ? formatPlaytime(value) + ' / ' + formatPlaytime(item.target)
+          : value + ' / ' + item.target + ' ' + item.unit;
+        const dateText = done && Number(unlocked[item.id])
+          ? new Date(Number(unlocked[item.id])).toLocaleDateString()
+          : 'In progress';
+        return [
+          '<article class="rounded-2xl border ' + (done ? 'border-amber-700/70 bg-amber-950/20' : 'border-neutral-800 bg-neutral-950/70') + ' p-4 flex gap-3">',
+          '  <div class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center ' + (done ? 'bg-amber-900/60 text-amber-300' : 'bg-neutral-800 text-neutral-500') + '"><i class="ph-fill ' + item.icon + ' text-xl"></i></div>',
+          '  <div class="min-w-0 flex-1">',
+          '    <div class="flex items-start justify-between gap-2"><h4 class="text-sm font-bold ' + (done ? 'text-amber-200' : 'text-white') + '">' + escapeHtml(item.title) + '</h4><span class="text-[10px] font-mono shrink-0 ' + (done ? 'text-amber-300' : 'text-neutral-500') + '">' + (done ? 'UNLOCKED · +' : '+') + item.points + ' GS</span></div>',
+          '    <p class="text-xs text-neutral-400 mt-1">' + escapeHtml(item.description) + '</p>',
+          '    <div class="h-1.5 rounded-full bg-neutral-800 overflow-hidden mt-3"><div class="h-full rounded-full ' + (done ? 'bg-amber-400' : 'bg-red-600') + '" style="width:' + percent + '%"></div></div>',
+          '    <div class="flex items-center justify-between gap-2 mt-1.5 text-[10px] font-mono"><span class="text-neutral-500">' + escapeHtml(progressText) + '</span><span class="' + (done ? 'text-amber-300' : 'text-neutral-500') + '">' + escapeHtml(dateText) + '</span></div>',
+          '  </div>',
+          '</article>'
+        ].join('');
+      }).join('');
+      body.innerHTML = [
+        '<div class="grid grid-cols-2 md:grid-cols-5 gap-3">',
+        '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Total playtime</div><div class="text-lg font-display font-bold text-white mt-1">' + escapeHtml(formatPlaytime(stats.totalPlaytime)) + '</div></div>',
+        '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Sessions</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.sessions + '</div></div>',
+        '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Games played</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.uniqueGames + '</div></div>',
+        '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Systems played</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.systemsPlayed + '</div></div>',
+        '  <div class="rounded-2xl bg-neutral-950 border border-amber-800/50 p-3"><div class="text-[10px] uppercase tracking-wider text-amber-300">NoxDeck GamerScore</div><div class="text-lg font-display font-bold text-amber-200 mt-1">' + gamerScore + ' GS</div></div>',
+        '</div>',
+        '<div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-4">',
+        '  <div class="flex items-center justify-between gap-3 text-xs"><span class="font-semibold text-white">Library milestone progress</span><span class="font-mono text-amber-300">' + unlockedCount + ' / ' + ACHIEVEMENT_DEFINITIONS.length + ' (' + pct + '%)</span></div>',
+        '  <div class="h-2 rounded-full bg-neutral-800 overflow-hidden mt-2"><div class="h-full rounded-full bg-amber-400" style="width:' + pct + '%"></div></div>',
+        '</div>',
+        '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + cards + '</div>',
+        '<div class="space-y-3"><div><h4 class="text-sm font-bold text-white">Individual game achievements</h4><p class="text-[11px] text-neutral-500 mt-0.5">Each title has its own launch and playtime rewards.</p></div>' + (gameAchievementGroups || '<p class="text-xs text-neutral-500">Launch a game to begin earning title-specific achievements.</p>') + '</div>',
+        '<p class="text-[11px] leading-relaxed text-neutral-500">NoxDeck Gamerscore comes from launcher milestones that can be verified (game launches, sessions and tracked playtime). It is separate from Xbox Gamerscore and official This tracks launcher activity only and does not detect in-game objectives such as boss defeats.</p>'
+      ].join('');
+    }
+
+    function openAchievementsModal() {
+      evaluateAchievements(false);
+      renderAchievementsModal();
+      const modal = document.getElementById('achievements-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAchievementsModal() {
+      const modal = document.getElementById('achievements-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /*************************************************************************
+     * LOCAL PLAYER PROFILE + PORTABLE JSON IMPORT / EXPORT
+     *************************************************************************/
+    function renderProfileAvatar() {
+      const img = document.getElementById('profile-avatar-preview');
+      const placeholder = document.getElementById('profile-avatar-placeholder');
+      const data = sanitizeProfileAvatarDataUrl(hubState.profile?.avatarDataUrl || '');
+      if (img) {
+        if (data) { img.src = data; img.classList.remove('hidden'); }
+        else { img.removeAttribute('src'); img.classList.add('hidden'); }
+      }
+      if (placeholder) {
+        placeholder.classList.toggle('hidden', Boolean(data));
+        if (!data) {
+          const name = String(hubState.profile?.displayName || '').trim();
+          placeholder.textContent = name ? name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() : 'ND';
+        }
+      }
+    }
+
+    function updateProfileNamePreview() {
+      const name = String(document.getElementById('profile-display-name')?.value || '').trim().slice(0, 32);
+      const preview = document.getElementById('profile-display-name-preview');
+      if (preview) preview.textContent = name || 'NoxDeck Player';
+      const placeholder = document.getElementById('profile-avatar-placeholder');
+      if (placeholder && !hubState.profile?.avatarDataUrl) placeholder.textContent = name ? name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() : 'ND';
+    }
+
+    async function handleProfileAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+        showToast('Choose a PNG, JPG, WebP or GIF image under 10 MB.', 'error');
+        return;
+      }
+      let bitmap = null;
+      let objectUrl = '';
+      try {
+        if (window.createImageBitmap) bitmap = await createImageBitmap(file);
+        else {
+          objectUrl = URL.createObjectURL(file);
+          bitmap = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = reject;
+            image.src = objectUrl;
+          });
+        }
+        if (!bitmap.width || !bitmap.height || bitmap.width > 10000 || bitmap.height > 10000 || bitmap.width * bitmap.height > 40000000) {
+          throw new Error('That image is too large to use as a profile icon. Choose an image under 40 megapixels.');
+        }
+        const side = Math.min(bitmap.width, bitmap.height);
+        const sx = Math.floor((bitmap.width - side) / 2);
+        const sy = Math.floor((bitmap.height - side) / 2);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Image editor is unavailable in this browser.');
+        ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 256, 256);
+        let dataUrl = canvas.toDataURL('image/webp', 0.84);
+        if (dataUrl.length > 300000) {
+          canvas.width = canvas.height = 192;
+          ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 192, 192);
+          dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        }
+        if (!sanitizeProfileAvatarDataUrl(dataUrl)) throw new Error('Could not optimize this image. Try a smaller PNG, JPG or WebP.');
+        if (!hubState.profile || typeof hubState.profile !== 'object') hubState.profile = { displayName: '' };
+        hubState.profile.avatarDataUrl = dataUrl;
+        queueHubStateSave();
+        if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+        renderProfileAvatar();
+        renderWelcomeBackAvatar();
+        showToast('Profile icon updated.', 'success');
+      } catch (err) {
+        showToast(err?.message || 'Could not use that profile image.', 'error');
+      } finally {
+        try { bitmap?.close?.(); } catch (e) {}
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    function clearProfileAvatar() {
+      if (!hubState.profile || typeof hubState.profile !== 'object') hubState.profile = { displayName: '' };
+      hubState.profile.avatarDataUrl = '';
+      queueHubStateSave();
+      if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+      renderProfileAvatar();
+      renderWelcomeBackAvatar();
+      showToast('Profile icon removed.', 'info');
+    }
+
+    function renderProfileDashboard() {
+      const stats = getAchievementStats();
+      const score = getNoxDeckGamerscore();
+      const count = getNoxDeckUnlockedAchievementCount();
+      const systems = document.getElementById('profile-systems-value');
+      const values = {
+        'profile-gamerscore-value': score + ' GS',
+        'profile-unlocks-value': count + ' achievements',
+        'profile-playtime-value': formatPlaytime(stats.totalPlaytime),
+        'profile-sessions-value': String(stats.sessions),
+        'profile-games-value': String(stats.uniqueGames),
+        'profile-systems-value': String(stats.systemsPlayed),
+        'profile-rank-label': getNoxDeckRank(score) + ' · ' + count + ' achievements unlocked'
+      };
+      for (const [id, value] of Object.entries(values)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      }
+      const group = document.getElementById('profile-game-achievements');
+      const groupCount = document.getElementById('profile-game-achievement-count');
+      const played = (hubState.games || []).filter(game => Number(game.playSessions) > 0 || Number(game.playtimeSeconds) > 0)
+        .sort((a, b) => (Number(b.lastPlayedAt) || 0) - (Number(a.lastPlayedAt) || 0));
+      const unlockedGameCount = played.reduce((sum, game) => sum + GAME_ACHIEVEMENT_DEFINITIONS.filter(item => Boolean(game.noxAchievementUnlocks?.[item.id])).length, 0);
+      if (groupCount) groupCount.textContent = unlockedGameCount + ' unlocked';
+      if (group) group.innerHTML = played.length
+        ? played.map(renderGameAchievementGroup).join('')
+        : '<div class="rounded-2xl border border-dashed border-neutral-800 bg-neutral-950/50 p-5 text-center"><i class="ph-duotone ph-game-controller text-2xl text-neutral-600"></i><p class="text-xs text-neutral-400 mt-2">No game achievements yet. Launch a title and NoxDeck will start tracking your progress.</p></div>';
+      renderProfileAvatar();
+      updateProfileNamePreview();
+    }
+
+    function openProfileModal() {
+      evaluateAchievements(false);
+      const input = document.getElementById('profile-display-name');
+      if (input) input.value = hubState.profile?.displayName || '';
+      renderProfileDashboard();
+      const modal = document.getElementById('profile-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById('profile-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function savePlayerProfile() {
+      const name = String(document.getElementById('profile-display-name')?.value || '').trim().slice(0, 32);
+      if (!hubState.profile || typeof hubState.profile !== 'object') hubState.profile = {};
+      hubState.profile.displayName = name;
+      hubState.profile.avatarDataUrl = sanitizeProfileAvatarDataUrl(hubState.profile.avatarDataUrl || '');
+      queueHubStateSave();
+      if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+      renderProfileDashboard();
+      closeProfileModal();
+      showToast(name ? ('Profile saved. Welcome, ' + name + '!') : 'Profile name cleared.', 'success');
+      if (name) showWelcomeBack(true);
+    }
+
+    function renderWelcomeBackAvatar() {
+      const avatar = document.getElementById('welcome-back-avatar');
+      if (!avatar) return;
+      const data = sanitizeProfileAvatarDataUrl(hubState.profile?.avatarDataUrl || '');
+      avatar.innerHTML = data
+        ? '<img src="' + data + '" alt="" class="w-full h-full object-cover rounded-xl">'
+        : '<i class="ph-fill ph-hand-waving text-lg"></i>';
+    }
+
+    function showWelcomeBack(immediate = false) {
+      const name = String(hubState.profile?.displayName || '').trim();
+      if (!name) return;
+      const banner = document.getElementById('welcome-back-banner');
+      const title = document.getElementById('welcome-back-title');
+      const subtitle = document.getElementById('welcome-back-subtitle');
+      if (!banner || !title) return;
+      title.textContent = 'Welcome back, ' + name;
+      renderWelcomeBackAvatar();
+      if (subtitle) subtitle.textContent = 'Your games and progress are ready.';
+      banner.classList.remove('opacity-0', '-translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showWelcomeBack._timer);
+      showWelcomeBack._timer = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-3');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, immediate ? 3200 : 5200);
+    }
+
+    function getPortableProfileData() {
+      return {
+        format: 'noxdeck-profile',
+        formatVersion: 1,
+        exportedAt: new Date().toISOString(),
+        profile: { displayName: String(hubState.profile?.displayName || ''), avatarDataUrl: sanitizeProfileAvatarDataUrl(hubState.profile?.avatarDataUrl || '') },
+        achievements: { unlocked: Object.assign({}, hubState.achievements?.unlocked || {}) },
+        games: hubState.games.map(game => ({
+          id: String(game.id || ''),
+          title: String(game.title || ''), system: String(game.system || ''),
+          rawFileName: String(game.rawFileName || ''), romName: String(game.romName || ''),
+          playtimeSeconds: Number(game.playtimeSeconds) || 0,
+          playSessions: Number(game.playSessions) || 0,
+          longestSessionSeconds: Number(game.longestSessionSeconds) || 0,
+          lastPlayedAt: Number(game.lastPlayedAt) || 0,
+          noxAchievementUnlocks: sanitizeGameAchievementUnlocks(game.noxAchievementUnlocks)
+        }))
+      };
+    }
+
+    function downloadJsonFile(fileName, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function exportNoxDeckProfile() {
+      const data = getPortableProfileData();
+      const safe = (data.profile.displayName || 'NoxDeck_Player').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32);
+      downloadJsonFile(safe + '.noxprofile.json', data);
+      showToast('Portable player profile exported. Keep it somewhere safe.', 'success');
+    }
+
+    function normalizeProfileIdentity(value) {
+      return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
+    }
+
+    async function importNoxDeckProfile(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 5 * 1024 * 1024) throw new Error('Profile file is larger than 5 MB.');
+        const data = JSON.parse(await file.text());
+        if (!data || data.format !== 'noxdeck-profile' || Number(data.formatVersion) !== 1 || !Array.isArray(data.games)) throw new Error('This is not a supported NoxDeck player profile file.');
+        if (!hubState.profile || typeof hubState.profile !== 'object') hubState.profile = {};
+        hubState.profile.displayName = String(data.profile?.displayName || '').trim().slice(0, 32);
+        hubState.profile.avatarDataUrl = sanitizeProfileAvatarDataUrl(data.profile?.avatarDataUrl || '');
+        if (!hubState.achievements || typeof hubState.achievements !== 'object') hubState.achievements = { unlocked: {} };
+        if (!hubState.achievements.unlocked || typeof hubState.achievements.unlocked !== 'object') hubState.achievements.unlocked = {};
+        for (const [id, earnedAt] of Object.entries(data.achievements?.unlocked || {})) {
+          if (/^[a-z0-9_-]{1,80}$/i.test(id) && Number(earnedAt) > 0) hubState.achievements.unlocked[id] = Math.max(Number(hubState.achievements.unlocked[id]) || 0, Number(earnedAt));
+        }
+        const localById = new Map(hubState.games.map(g => [String(g.id), g]));
+        const localByIdentity = new Map(hubState.games.map(g => [normalizeProfileIdentity([g.system, g.rawFileName || g.romName, g.title].join('|')), g]));
+        let matched = 0;
+        for (const saved of data.games) {
+          if (!saved || typeof saved !== 'object') continue;
+          const identity = normalizeProfileIdentity([saved.system, saved.rawFileName || saved.romName, saved.title].join('|'));
+          const game = localById.get(String(saved.id || '')) || localByIdentity.get(identity);
+          if (!game) continue;
+          game.playtimeSeconds = Math.max(Number(game.playtimeSeconds) || 0, Math.floor(Number(saved.playtimeSeconds) || 0));
+          game.playSessions = Math.max(Number(game.playSessions) || 0, Math.floor(Number(saved.playSessions) || 0));
+          game.longestSessionSeconds = Math.max(Number(game.longestSessionSeconds) || 0, Math.floor(Number(saved.longestSessionSeconds) || 0));
+          game.lastPlayedAt = Math.max(Number(game.lastPlayedAt) || 0, Number(saved.lastPlayedAt) || 0);
+          const importedGameUnlocks = sanitizeGameAchievementUnlocks(saved.noxAchievementUnlocks);
+          game.noxAchievementUnlocks = sanitizeGameAchievementUnlocks(game.noxAchievementUnlocks);
+          for (const [achievementId, earnedAt] of Object.entries(importedGameUnlocks)) {
+            game.noxAchievementUnlocks[achievementId] = Math.max(Number(game.noxAchievementUnlocks[achievementId]) || 0, earnedAt);
+}
+          matched++;
+        }
+        queueHubStateSave();
+        if (libraryDirHandle) await saveLibraryJsonToFolder();
+        renderAll();
+        closeProfileModal();
+        showToast('Profile restored. Progress matched to ' + matched + ' local game(s). No ROMs or emulator saves were changed.', 'success');
+        showWelcomeBack(true);
+      } catch (err) {
+        showToast(err.message || 'Could not import profile file.', 'error');
+      }
+    }
+
+    function updatePlaytimeIndicator() {
+      const game = hubState.games.find(item => item.id === activePlayingGameId);
+      const el = document.getElementById('player-playtime-text');
+      if (el) el.textContent = game ? formatPlaytime(getEffectiveGamePlaytimeSeconds(game)) : '0m';
+      const totalEl = document.getElementById('stat-total-playtime');
+      if (totalEl) totalEl.textContent = formatPlaytime(getAchievementStats().totalPlaytime);
+      if (!document.getElementById('achievements-modal')?.classList.contains('hidden')) renderAchievementsModal();
+      if (!document.getElementById('profile-modal')?.classList.contains('hidden')) renderProfileDashboard();
+    }
+
+    function flushActivePlaytime() {
+      if (!activeSessionGameId || !activeSessionStartedAt) return 0;
+      const game = hubState.games.find(item => item.id === activeSessionGameId);
+      if (!game) return 0;
+      const elapsed = getActiveSessionElapsedSeconds();
+      const delta = Math.max(0, elapsed - activeSessionPersistedSeconds);
+      game.longestSessionSeconds = Math.max(Number(game.longestSessionSeconds) || 0, elapsed);
+      if (delta > 0) {
+        game.playtimeSeconds = Math.max(0, Number(game.playtimeSeconds) || 0) + delta;
+        activeSessionPersistedSeconds = elapsed;
+        activeSessionLastFlushAt = Date.now();
+        queueHubStateSave();
+        if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+      }
+      evaluateAchievements(true);
+      updatePlaytimeIndicator();
+      return delta;
+    }
+
+    function startPlaytimeTracking(gameId) {
+      const game = hubState.games.find(item => item.id === gameId);
+      if (!game || gameId !== activePlayingGameId) return;
+      if (activeSessionGameId !== gameId) {
+        if (playtimeTimerHandle) clearInterval(playtimeTimerHandle);
+        activeSessionGameId = gameId;
+        activeSessionStartedAt = null;
+        activeSessionPersistedSeconds = 0;
+        activeSessionCounted = false;
+      }
+      if (!activeSessionStartedAt) {
+        activeSessionStartedAt = Date.now();
+        activeSessionPersistedSeconds = 0;
+        activeSessionLastFlushAt = Date.now();
+        if (!activeSessionCounted) {
+          game.playSessions = Math.max(0, Number(game.playSessions) || 0) + 1;
+          game.lastPlayedAt = Date.now();
+          activeSessionCounted = true;
+          queueHubStateSave();
+        }
+      }
+      if (!playtimeTimerHandle) {
+        playtimeTimerHandle = setInterval(() => {
+          updatePlaytimeIndicator();
+          evaluateAchievements(true);
+          if (Date.now() - activeSessionLastFlushAt >= 15000) flushActivePlaytime();
+        }, 1000);
+      }
+      updatePlaytimeIndicator();
+      evaluateAchievements(true);
+    }
+
+    function stopPlaytimeTracking() {
+      if (playtimeTimerHandle) {
+        clearInterval(playtimeTimerHandle);
+        playtimeTimerHandle = null;
+      }
+      flushActivePlaytime();
+      activeSessionGameId = null;
+      activeSessionStartedAt = null;
+      activeSessionPersistedSeconds = 0;
+      activeSessionCounted = false;
+      activeSessionLastFlushAt = 0;
+    }
+
     function renderStats() {
       const totalGames = hubState.games.length;
       const customIcons = hubState.games.filter(g => Boolean(g.iconDataUrl)).length;
@@ -3994,6 +4960,9 @@
       document.getElementById('stat-cores-count').textContent = String(bundledCores);
       document.getElementById('bundled-cores-pill').textContent = String(bundledCores);
       document.getElementById('stat-total-size').textContent = formatBytes(sharedBytes + romsBytes);
+      const playtimeEl = document.getElementById('stat-total-playtime');
+      if (playtimeEl) playtimeEl.textContent = formatPlaytime(getAchievementStats().totalPlaytime);
+      updateAchievementsPill();
     }
 
     function renderSystemFilterPills() {
@@ -4023,21 +4992,51 @@
       }).join('');
     }
 
+    function saveUiPreferences() {
+      hubState.uiPreferences = {
+        boardLayout,
+        sortBy: document.getElementById('sort-select')?.value || 'recent',
+        favoritesOnly,
+        activeFilterSystem
+      };
+      queueHubStateSave();
+      if (libraryDirHandle) saveLibraryJsonToFolder().catch(() => {});
+    }
+
+    function applyUiPreferences() {
+      const prefs = hubState.uiPreferences || {};
+      boardLayout = ['grid', 'sections', 'list'].includes(prefs.boardLayout) ? prefs.boardLayout : 'grid';
+      favoritesOnly = Boolean(prefs.favoritesOnly);
+      activeFilterSystem = prefs.activeFilterSystem === 'all' ||
+        (SYSTEMS_DB.some(sys => sys.id === prefs.activeFilterSystem) && hubState.games.some(game => game.system === prefs.activeFilterSystem))
+        ? prefs.activeFilterSystem
+        : 'all';
+      const sort = document.getElementById('sort-select');
+      if (sort) sort.value = ['recent', 'played', 'alpha', 'system', 'size'].includes(prefs.sortBy) ? prefs.sortBy : 'recent';
+      setBoardLayout(boardLayout, false);
+      syncFavoritesFilterButton();
+    }
+
+    function syncFavoritesFilterButton() {
+      const btn = document.getElementById('favorites-filter-btn');
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(favoritesOnly));
+      btn.className = favoritesOnly
+        ? 'nox-btn-primary px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 cursor-pointer'
+        : 'nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer';
+    }
+
     function setSystemFilter(sysId) {
-      activeFilterSystem = sysId;
+      activeFilterSystem = SYSTEMS_DB.some(sys => sys.id === sysId) ? sysId : 'all';
+      saveUiPreferences();
       renderSystemFilterPills();
       renderGameBoard();
     }
 
     function toggleFavoritesFilter() {
       favoritesOnly = !favoritesOnly;
-      const btn = document.getElementById('favorites-filter-btn');
-      if (btn) {
-        btn.setAttribute('aria-pressed', String(favoritesOnly));
-        btn.className = favoritesOnly
-          ? 'nox-btn-primary px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 cursor-pointer'
-          : 'nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer';
-      }
+      syncFavoritesFilterButton();
+      saveUiPreferences();
       renderGameBoard();
     }
 
@@ -4054,7 +5053,8 @@
       );
     }
 
-    function setBoardLayout(mode) {
+    function setBoardLayout(mode, persist = true) {
+      if (!['grid', 'sections', 'list'].includes(mode)) mode = 'grid';
       boardLayout = mode;
       const sectionsBtn = document.getElementById('view-sections-btn');
       const gridBtn = document.getElementById('view-grid-btn');
@@ -4075,6 +5075,7 @@
       else if (mode === 'grid') container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5';
       else container.className = 'flex flex-col gap-3';
 
+      if (persist) saveUiPreferences();
       renderGameBoard();
     }
 
@@ -4090,7 +5091,9 @@
 
     function resetAllFilters() {
       activeFilterSystem = 'all';
-      if (favoritesOnly) toggleFavoritesFilter();
+      favoritesOnly = false;
+      syncFavoritesFilterButton();
+      saveUiPreferences();
       renderSystemFilterPills();
       clearSearch();
     }
@@ -4210,6 +5213,7 @@
       const offlineReady = isCoreBundled(game.core);
 
       const playedText = game.lastPlayedAt ? ('Played ' + formatRelativeTime(game.lastPlayedAt)) : 'Not played yet';
+      const playtimeText = Number(game.playtimeSeconds) > 0 ? (formatPlaytime(game.playtimeSeconds) + ' played') : 'No playtime yet';
 
       return [
         '<div class="nox-card rounded-2xl overflow-hidden flex flex-col justify-between group relative" ondragover="onCardDragOver(event, this)" ondragleave="onCardDragLeave(event, this)" ondrop="onCardDropIcon(event, \'' + safeId + '\', this)">',
@@ -4231,7 +5235,7 @@
         '        </div>',
         '        <h3 class="text-sm sm:text-base font-display font-bold text-white leading-snug line-clamp-2">' + escapeHtml(game.title) + '</h3>',
         '        <p class="text-[11px] font-mono text-neutral-400 truncate mt-0.5">' + escapeHtml(game.core) + ' &bull; ' + formatBytes(game.totalSize) + '</p>',
-        '        <p class="text-[10px] text-neutral-500 mt-0.5">' + escapeHtml(playedText) + '</p>',
+        '        <p class="text-[10px] text-neutral-500 mt-0.5">' + escapeHtml(playedText) + ' · ' + escapeHtml(playtimeText) + '</p>',
         '      </div>',
         '    </div>',
         '  </div>',
@@ -4263,6 +5267,7 @@
       const hasSave = hasAnySaveData(game.id);
       const activeCheats = getEnabledCheatsCount(game.id);
       const playedText = game.lastPlayedAt ? ('Played ' + formatRelativeTime(game.lastPlayedAt)) : 'Not played yet';
+      const playtimeText = Number(game.playtimeSeconds) > 0 ? (formatPlaytime(game.playtimeSeconds) + ' total') : '0s total';
 
       return [
         '<div class="nox-card rounded-2xl p-3.5 sm:px-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" ondragover="onCardDragOver(event, this)" ondragleave="onCardDragLeave(event, this)" ondrop="onCardDropIcon(event, \'' + safeId + '\', this)">',
@@ -4277,7 +5282,7 @@
         (hasSave ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-neutral-800 text-white">Saved</span>' : ''),
         (activeCheats > 0 ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-600 text-white">' + activeCheats + ' Cheats</span>' : ''),
         '      </div>',
-        '      <div class="text-xs text-neutral-400 font-mono truncate mt-0.5">' + escapeHtml(game.core) + ' &bull; ' + formatBytes(game.totalSize) + ' &bull; ' + escapeHtml(playedText) + '</div>',
+        '      <div class="text-xs text-neutral-400 font-mono truncate mt-0.5">' + escapeHtml(game.core) + ' &bull; ' + formatBytes(game.totalSize) + ' &bull; ' + escapeHtml(playedText) + ' &bull; ' + escapeHtml(playtimeText) + '</div>',
         '    </div>',
         '  </div>',
         '  <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">',
@@ -4565,8 +5570,11 @@
       hubState = {
         version: '2.0', hubTitle: 'NoxDeck', keepUnusedCoresOnExport: true,
         autosaveIntervalSec: 45, inputMode: 'auto', analogToDpadOn2D: true,
-        stickDeadzone: 0.15, buttonLayout: 'physical', sharedAssets: {},
-        games: [], saves: {}, cheats: {}
+        stickDeadzone: 0.15, buttonLayout: 'physical',
+        uiPreferences: { boardLayout: 'grid', sortBy: 'recent', favoritesOnly: false, activeFilterSystem: 'all' },
+        sharedAssets: {},
+        games: [], saves: {}, cheats: {}, achievements: { unlocked: {} },
+        profile: { displayName: '' }
       };
       if (linkedFolder) {
         try { await saveLibraryJsonToFolder(); } catch (e) {}
@@ -4806,7 +5814,8 @@
      *************************************************************************/
     const NOX_MODAL_IDS = [
       'saves-modal', 'cheats-modal', 'cores-modal', 'inspector-modal',
-      'input-settings-modal', 'autosave-modal', 'hub-name-modal', 'confirm-modal'
+      'input-settings-modal', 'autosave-modal', 'hub-name-modal', 'confirm-modal',
+      'achievements-modal', 'profile-modal'
     ];
     let noxFocusReturnEl = null;
     let noxActiveModalEl = null;
@@ -4914,7 +5923,7 @@
           const el = docClone.querySelector('#' + id);
           if (el) el.innerHTML = '';
         });
-        ['drop-overlay', 'icon-drag-banner', 'player-view', 'saves-modal', 'cheats-modal', 'cores-modal', 'inspector-modal', 'autosave-modal', 'input-settings-modal', 'hub-name-modal', 'confirm-modal', 'player-drawer'].forEach(id => {
+        ['drop-overlay', 'icon-drag-banner', 'welcome-back-banner', 'player-view', 'saves-modal', 'cheats-modal', 'achievements-modal', 'profile-modal', 'cores-modal', 'inspector-modal', 'autosave-modal', 'input-settings-modal', 'hub-name-modal', 'confirm-modal', 'player-drawer'].forEach(id => {
           const el = docClone.querySelector('#' + id);
           if (el) {
             el.classList.add('hidden');
@@ -4933,7 +5942,7 @@
         const a = document.createElement('a');
         const safeName = (hubState.hubTitle || 'NoxDeck').replace(/[^a-zA-Z0-9_-]/g, '_');
         a.href = url;
-        a.download = safeName + '_V2.0_' + hubState.games.length + '_ROMs.html';
+        a.download = safeName + '_V2.3_' + hubState.games.length + '_ROMs.html';
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -4999,7 +6008,9 @@
       }
       await loadAllPersistedSaves();
       hubPersistenceReady = true;
+      applyUiPreferences();
       renderAll();
+      setTimeout(() => { renderWelcomeBackAvatar(); showWelcomeBack(false); }, 350);
       if (!restoredLocalLibrary) {
         try { await persistHubStateNow(); }
         catch (err) { console.warn('[NoxDeck] Initial local library save failed:', err); setLocalSaveStatus('Use Export or Library Folder', true); }
@@ -5016,3 +6027,5 @@
   </script>
 </body>
 </html>
+
+
