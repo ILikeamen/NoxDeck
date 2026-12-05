@@ -219,10 +219,6 @@
     #achievements-modal-body [class*="text-amber-"], #profile-game-achievements [class*="text-amber-"] { color:var(--nd-accent-bright) !important; }
     #achievements-modal-body [class*="border-amber-"], #profile-game-achievements [class*="border-amber-"] { border-color:var(--nd-accent-deep) !important; }
     body .nox-award-icon { background:var(--nd-badge) !important; color:var(--nd-accent-bright) !important; border-color:var(--nd-accent-deep) !important; }
-    .nox-release-notes { background:linear-gradient(115deg,color-mix(in srgb,var(--nd-accent-deep) 38%,var(--nd-panel)),var(--nd-panel)); border:1px solid var(--nd-accent) !important; border-left:4px solid var(--nd-accent-bright) !important; color:var(--nd-secondary); box-shadow:0 10px 28px color-mix(in srgb,var(--nd-accent) 12%,transparent); }
-    .nox-release-notes-icon { background:var(--nd-badge); color:var(--nd-accent-bright); border:1px solid var(--nd-accent-deep); }
-    .nox-release-notes-version { background:var(--nd-badge); color:var(--nd-accent-bright); border:1px solid var(--nd-accent-deep); }
-    .nox-release-notes-accent { color:var(--nd-accent-bright); }
 </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-red-600 selection:text-white">
@@ -367,18 +363,7 @@
       </div>
     </header>
 
-    <section id="release-notes" aria-labelledby="release-notes-title" class="nox-release-notes rounded-2xl p-4 sm:p-5 mb-5">
-      <div class="flex items-start gap-3">
-        <div class="nox-release-notes-icon w-10 h-10 rounded-xl shrink-0 flex items-center justify-center"><i class="ph-fill ph-megaphone-simple text-xl"></i></div>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2"><h2 id="release-notes-title" class="text-sm sm:text-base font-bold text-white">Main release notes</h2><span class="nox-release-notes-version px-2 py-0.5 rounded-full text-[10px] font-mono font-bold">V2.5</span></div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 mt-3 text-xs">
-            <p><strong class="nox-release-notes-accent">Settings &amp; themes:</strong> Performance controls plus 16 editable colors, saved themes, import/export, and a red base palette.</p>
-            <p><strong class="nox-release-notes-accent">Achievements &amp; playtime:</strong> Trophy, reward, progress, and GamerScore colors now follow the red and charcoal theme.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+
 
     <!-- Hidden Quick Icon Picker Input (triggered from card icon button) -->
     <input id="quick-card-icon-input" type="file" accept="image/*" class="hidden" onchange="handleQuickCardIconSelected(event)">
