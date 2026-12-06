@@ -11,8 +11,227 @@
 
 
 
-  <!-- Phosphor Icons 2.1.2; its stylesheet loader also uses version 2.1.2 -->
-  <script src="https://unpkg.com/@phosphor-icons/web@2.1.2/src/index.js" integrity="sha384-J7cw2fbG1T4C5MirTVUxsZGaMfw2m0XsCgOQEqUvB1OF9VIsHWuZF1GmyVRzs7eu" crossorigin="anonymous"></script>
+  <!-- Phosphor Icons 2.1.2, subset to NoxDeck glyphs.
+MIT License
+
+Copyright (c) 2020-2021 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  -->
+  <style id="noxdeck-icons">
+    @font-face {
+  font-family: "Phosphor-Bold";
+  src: url("data:font/woff2;base64,d09GMgABAAAAABDMAA0AAAAAKIQAABB7AAIZmgAAAAAAAAAAAAAAAAAAAAAAAAAAGxAcGgZgAIJkEQgKxzi7WAE2AiQDUgtSAAQgBYE0ByAbbSFRlJJWE4gvDmxjZYNH9Ayp3IuUCKvjmcrfbnMTw5sRksz6/PPb+t/n3osBxkUxAMGL+hSnRB7a/3FRl2LCVF4sZlqmEqYSphKmUl+lTLTz9VUY+SICB4wpVKhTs1vo90ndq579XZAM5TEZxg4joySH2EHWIrUstfwhTFsJt17nXq7lvc3JtgrHMzpkhbY15s91XiNCdxN4xHvL00aTVvlvkHGAhzjWFLj/m6uy6XTPbhZYrV2Wu0KSFZWfpDJVle6aSXiGM0Cc6XvXqQNgdyxPdc8yqkO36kAoYKNImTNSrm0SY65t/0Sfeqca0GuonabpWjJcCGj/TwYCQIwwROBtoM4Yi3iQebVLFiAEoTJNB4gHIoA6SrUNy538dORrPE1CEYUsriLfk/vNC7Q/4AdPO6MyAprBaA7JAKhNApEBRk47GGJ9cJUVPERge3J7JvVm9xb2/r+3o7ent6/P3Leg71FfW99HfT/1h/W/0P/BgGGgYWDOwIUB/8Bvgw2DZwY/G2KH1EPmoXVDZ4ZeGur4asZXX3z1w9fmr89980IgAFLog6fS/xKvqJ+oH6hz1NnqNHWq6qbqhMqk4lVZqgQVnTAtoUDZpWxWXlE2KScoNYoXFMsVzygk8v/k78t98rXyOfLRMXdiCmIMsk7ZhujFIHijsZcEAkiy2oxVOqiE12+JbKgKyZNbliH0IaIxl0EwgkCBRkYhoE6eYmRUIhdknDKUJOqelqbWxCqNO12DjAkLk8kiEhmplE2p0EojZMFDRDIJEyHT4naWjSiTrk4RMYnqp7iItVnGXCA3TRvGsGxC2ohEccTIWEmTJGMamHhanBYhh2cUmCTx4pT4p45ISVEzTGlyzA87JYJhOVbGaNPUEnGoPJSLlUmlOhXLrrUyAvUzwC88E2oktPSbL6ppPHa2ID/R7qrD+juRWd/SW5tYWGCk4My5oJ0CtW4iww25AJL+Z3YviH/IGYFQTHEsCqpnbO2hvuw+TXhQcpQQKwNlkrNDteStHEbVJR2Xh6Jrj4K7CAjqTwMPH2vBinZVcz/aCe0y2D7beQgYtyICB1IViKztgPOY/Ey1HLqoAqiHYrOHKRmXhEs5geZHbqvyv16FFoCcRiNyjAgMVUPkhfWRkwEkhFG4I7RyAhHR0ixkIsXARoIGhszXyHVWNk9TMFwOShbtMgJvOSvltieuQPzoJYw6RE2ISFCYvJhCQoOnICWIO5wagtW83URjwiGxh7MGtkC2XaN9F5SUG6m2mrKURhG2+m9IIKoXV1ZsfOIjt3XA5mLWSZKYVHpgWbsgg9ZGaHKMhraxETJGvT8VWgrtK+Jkdo4waclhNMo9OBBRsNkVaOTEmCnY5aCzgs2zOZcm8bIRyIcks6HbSzUpXyX/AoQ/HLXxHsjbQsViGxWYvDgR6Y+01kAb1GaCtFUSqEN51h3urYn9pFt62QTaILkTcbK3QneF0SgIWRR2FeP1xKNhJWMg8lCjBm0WOiceGPG0jzg6N13J34zmlVLrEOsYHE6bdB/v2NpkzDwK9HkHzcaO3Tu8u2hhd8Pp1TVcmgT2sk17W5GSlpNX+gKopBaMjHGO8KCkKeQnGqbIRCpToeoK3xizBVFDPOwrNqHOPHZWLZ9VbHWlW6irZ/N9aEinSCQLES5QWUiYFlupOI0R8lopQy70EBWQY4SXGhWofbaigy8TmWXwfjgFayY9ni1ZhquZdAkpwbXIJiNwvpaFVgVF8LwUD1hBEFLdbwkh038Y0uWlIa+ElgURsijvVqQBlJQUTM2F+mT6gioUtTGJrjDq5cpvPGiTn5HZAkI7wiBq8GRm+dIQMZSsnoz41A6SAGjsTT2nUeIrlaE0mVLNg3FzNXUENXf/QSPniW1V+lhKNaqu7Ps0IU+3Mele8u0qjEANG4XTyDfiIqF64DvysCX11v3CeiLj3cRIqkmFIamUogdYRwci50KW13CgQeQNAfYigrGphuIEeuE3UndrwYkvc8zLAa0Cs9jl8ak657hxMHQPa3p9HCSmnDSFkOAaV1K0B1GBgVc1VAEnbJEf6zX2sKHSw6A0nv5vuBFiMw7sHkKPon+mTn8RzHS0HVJpBGqoi4d0aPqihZSPTijfPJunzUA8vWd22JVpX1G/IkCNQOMvgW80FWf6st0IczAxrHm7Dn6oVxE2tpmztxhZQeaaKDrHlPiejPh0Vo1m80sLnF62/MIj6Q//fHBj7dW8MDbwdFyc34AYG3miRy/OYXImVkK7f6WtpcgIBCKhswXIZ8quM0K9s1q3CjGdOkomXpduBjpil3nbdWXRtpniCWb9CFVubhVX+JgbveNjVnziyVlejJXAY21dG7jVw8s5q14K5odzsLGUW4vfbbkzdpffUbsRt3QK26yQlwZEroD2VtD3dcKL8RfYaJwoh0avAeY6iiZcC9Vj3N+p09I01fRKWogZBxLsEdO+KvdErbDRgma6q2lqFazJr2Cd1tvq0eJ3mCvo/fAY0HLqCVXEKsTfZYvuQ97hyJPQPySsHgY6YiSyVjwEPPN0MOBYRH5e2lzeOBK6tB8pW+NM4XEuUR5J9s2amr3EH221/PFocsoo5F93PW347PFr490Awj29+u9k1pKGzUEkyQUaczZtSoqkM+4Qi13rP2y1dv9nebe5DSE0dN4gS3fftOSJJ7bXnI3kmHnLXUoSmn0RP0n7l5TUn4pyCfDapHEpzClVZsKWRZMww80dC+15EzprzvQ6pnPTi7+/wjIabufE6rPpUYA/fNZEQ+Twb0puD8Vvo9uSEboCq7FGLf7MqHBIHZ7yqDGwzX1r1WmG4Pv+TPkDgu+y87Kzzq5L5aflDwQBAbn1fD9DmyHHOhNhnyCPfxaOTmVjd+6MjZ46GU1KWeXek38cAa+dP38sM2l9+XOCeL574qZ4fVTcu1x2Xv7bVf6y75G3MyXniOv+5skTu018yomD7ImJ4xeKxY4J0GkMxtbUNhbQKsaKyE5SG432ILE4dsLEeYhK1TjAtTZ7natRH4FkloJaogmx4gtBpbEWWH2LsX1P9nha/czt7RTqPwhBffrWVt4sOnJo+C6bHQ4N99RIyxHz2d3e+yrUoLv7vpLnJCNoj2uUyTQK/sRyMHQHfFoh0ugK3hYMnU+HnuzshovN7BCaRwvcD/S7m5Qlyk+K/eo5+67u3n30MxbAz5rvNHDtF/4ZAPvkKL5QcC2ct5n34ykfZvl522cbN3rpxpOegZMdaP3ehjFCR6LAsq8i0+fWvz6jOCVdc2Q8CAiO3thiLwBCxh/RFE2fXhQcEYv37RLAZFljbzTler06W4bXW5QzvnE1odbzFkBrIEgVIv/vFpL+zg5fY2ArmFhxmI/i8o+mRHTcu/WgeTp89lZceHOCVoKhA0r3b1OWi0ntguWzwxXjFTRDA0ajsNwmb/fh2wT+VoFI45atl9uk0rbLZ8+VlFx5LGUfX0FVVYM38eP4+NZW7yTDpk1HnE4YaKtwzdAfKQQulpUw/MJFYYswaVJ19HGgeeufFKE+l2aTCecw0tijjvd7S1IFJ4UenMxBxJG36KARhC1ML4uM1oKCjHZEEdvTNEdqVtGxbD5X9+ab/0tbZKxOKDK19fV3XUJV9Y4oIJ9UXUUaVm1cpO1HxzKXUP7Hk7kma3m5SJabKxNBxWoyUAXs50LevgvPPXe5Tcq2Xf7226NCoPR54Q1/HgD72dH4uY+1sdK2YxgRc+KExXL8eHGxU8zm4eBox+QazY6WLNF87cmTE4gCMjWZlMJeHih9+GjKlGsnSktPXIPKo4cGColy7QR6mkvbLRZfbPoy8FpW/Hl5KyPDbPgSuUSei8ytcAJC0C7gtcROJjEKErRm64Wc1rWIJOE7jPzeo8/KKxCfZ2dGtmtB4S1+2Yz16JVOfHfzTrl852ZgxK/1p+uaqO8fkWv7DV1MqEgT0ITjD5Kby8yXt3m8JCmQFIQwMHReO/D4+6jghFgif2npBgktooj+4zcWF98KDr5VDEFybiKiJeuX4dLez6QdQiXGPZGWSsFPAh+LbBoenWcs6Jx6wHKGlOc8UNCe4SQ/m65HaOphexKdCi7yo/Ygj7iQ8uMbOmwdwED4vzc3VaG6ipnqO83rHR8nFgc3QmeCAzs1dgJg4G4hyL9qTnIArySaRaHxMKjqn73kHLbIjEWLnFzVZPLPiqd5BYsFqtyaZ0/2toxOvxpfbreXf91M4bSy33DuxJ07k6qWbjYCBuJzaBkPB9Ad2W5z2HxRxCZEesXWvOvbb/uMWGqX13GaoUzYWfk9PX6Lt4yi0yTMPAnfYUa3SweEJp1Nl4XpWsE9mP8HLXR3c/oTIDtpQ3d3Y7DYNUOcEmLHhM1k2jT3XJ9uKfGilt2aofc619yDNZ1D6wqCiswDCihWu1z7SbDSPsRTBWFPc6G31Q1gtC4QnfobVfaxXP6lGUOpUchz6DNHb8bU92dC2VBtMrlvTkFWvF9JtuhH62EDENeQDjIuu+hVsjtWo4ndjUdZxeOA9Ia4LpUFQvsWg7zOhycnj1GfsaSuL5Sg0eN8qsMqGAe8pGQr5av9yei/pedK8jbs/YAtttpRt7Xk/X370vG5g38xzCC4b8HT8Oh4BxNMn6tUwVmgH6HkTc+dzSQE+jPP8fzwYXoA6OjxulWV58CEiubxyLz5+L7ZfH/LGoVizWaCEa+ZdX+/8v1JhDDtv+cbv82D6TnTk9e5H8/hp+zvRDHf4m2zTldExEvFh7S8ec8wEluBrymT6LjA9T/W1uVU75FzI0dent7iy2PGHJsDhcdQs/HPksysWa/HxCRuHPl1+cn16sKxYwvV2XoYVhjI5Piy0VV5dzW3MHJqFVk6+3Nt9Aa8s+N2KQnzVnqK5Alfs5MeLiaNiQD4nGVFZC2vMucLveRKWZgSp6iRQlOSVA2FuPpH5gAXyQGL/L4gO84KByCAKTh22+r+GY317MdPPgsMxMW+7CybVui1EO1qIi+z01PBBTzVLTjBBU6LzWNzBrRQcbJF0+CYYqKl+yV8ROjgOHidNJLsX4qjcYOhcYhPpxqX85ma2heMZxEifZwPORRcFA3AtjHA2zgb/wAjer6+PTmVlEulHf48lpQvltUYe+rUBKKvSNg8/Jc4VZi2ullK2aLCTafo0u4oscnNTNvZrqHM3db1xrcQzdpXZ/hV68rK3CF+Oa+OihLKURc1TIq+PspFrB/ZkUv5dNxcy/hE1ua4dDv7IcgOu9sy0VLbVeYtjjfqaXIH0ICNO4DA2/xbwkjagiWAReDYifZ234/Xk7KqztVk+1t0ck2cZqaqWfA7uEIhErR5xUmXX2ne2alif9/+RfAKvqpFtrAyHH7mPPIM085LXRRuLrhMFSKFYY058SFT1jbPkGoLV0MWyBxvheAilPzY9UPNc4TIwl9DJEz4HH0jlA4A+Dy/IwkI/MCAbgEQAiqj9s95CxkY81j5ZoQ4oIMDnlumI3KAncxBIhYHIPOcdjnQAmTiIYwlMJYt69Gr2avFmwh5BgrvywVjCmgQJhRAAgDuJ1AgYT+FCGSX0qRSJuwXIRYlLCjMtWIWmrAYjuTIReBQjvpDFoQTydFIFM1K89CAMWjETCylpDZFJnzIolJ7NrL+wjnoMQqZoPEGAA==") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+    .ph-bold {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor-Bold" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+    .ph-bold.ph-arrow-counter-clockwise:before { content: "\e038"; }
+    .ph-bold.ph-arrow-left:before { content: "\e058"; }
+    .ph-bold.ph-arrow-square-in:before { content: "\e5dc"; }
+    .ph-bold.ph-caret-down:before { content: "\e136"; }
+    .ph-bold.ph-caret-up:before { content: "\e13c"; }
+    .ph-bold.ph-coin-vertical:before { content: "\eb48"; }
+    .ph-bold.ph-corners-in:before { content: "\e1ce"; }
+    .ph-bold.ph-corners-out:before { content: "\e1d0"; }
+    .ph-bold.ph-cpu:before { content: "\e610"; }
+    .ph-bold.ph-device-mobile:before { content: "\e1e0"; }
+    .ph-bold.ph-device-mobile-camera:before { content: "\e1e2"; }
+    .ph-bold.ph-devices:before { content: "\eba4"; }
+    .ph-bold.ph-disc:before { content: "\e564"; }
+    .ph-bold.ph-export:before { content: "\eaf0"; }
+    .ph-bold.ph-file-arrow-up:before { content: "\e61e"; }
+    .ph-bold.ph-floppy-disk:before { content: "\e248"; }
+    .ph-bold.ph-game-controller:before { content: "\e26e"; }
+    .ph-bold.ph-goggles:before { content: "\ecb4"; }
+    .ph-bold.ph-image:before { content: "\e2ca"; }
+    .ph-bold.ph-image-square:before { content: "\e2cc"; }
+    .ph-bold.ph-joystick:before { content: "\ea5e"; }
+    .ph-bold.ph-keyboard:before { content: "\e2d8"; }
+    .ph-bold.ph-list-bullets:before { content: "\e2f2"; }
+    .ph-bold.ph-magic-wand:before { content: "\e6b6"; }
+    .ph-bold.ph-magnifying-glass:before { content: "\e30c"; }
+    .ph-bold.ph-paw-print:before { content: "\e648"; }
+    .ph-bold.ph-pencil-simple:before { content: "\e3b4"; }
+    .ph-bold.ph-plus-circle:before { content: "\e3d6"; }
+    .ph-bold.ph-polygon:before { content: "\e6d0"; }
+    .ph-bold.ph-rows:before { content: "\e5a2"; }
+    .ph-bold.ph-sliders-horizontal:before { content: "\e434"; }
+    .ph-bold.ph-sparkle:before { content: "\e6a2"; }
+    .ph-bold.ph-squares-four:before { content: "\e464"; }
+    .ph-bold.ph-star:before { content: "\e46a"; }
+    .ph-bold.ph-terminal-window:before { content: "\eae8"; }
+    .ph-bold.ph-trash:before { content: "\e4a6"; }
+    .ph-bold.ph-trophy:before { content: "\e67e"; }
+    .ph-bold.ph-upload-simple:before { content: "\e4c0"; }
+    .ph-bold.ph-x:before { content: "\e4f6"; }
+    @font-face {
+  font-family: "Phosphor-Duotone";
+  src: url("data:font/woff2;base64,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") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+    .ph-duotone {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor-Duotone" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+    .ph-duotone.ph-clock-counter-clockwise:before { content: "\e1a0"; opacity: 0.2; }
+    .ph-duotone.ph-clock-counter-clockwise:after { content: "\e1a1"; margin-left: -1em; }
+    .ph-duotone.ph-coin-vertical:before { content: "\eb48"; opacity: 0.2; }
+    .ph-duotone.ph-coin-vertical:after { content: "\eb49"; margin-left: -1em; }
+    .ph-duotone.ph-cpu:before { content: "\e610"; opacity: 0.2; }
+    .ph-duotone.ph-cpu:after { content: "\e611"; margin-left: -1em; }
+    .ph-duotone.ph-device-mobile:before { content: "\e1e0"; opacity: 0.2; }
+    .ph-duotone.ph-device-mobile:after { content: "\e1e1"; margin-left: -1em; }
+    .ph-duotone.ph-device-mobile-camera:before { content: "\e1e2"; opacity: 0.2; }
+    .ph-duotone.ph-device-mobile-camera:after { content: "\e1e3"; margin-left: -1em; }
+    .ph-duotone.ph-devices:before { content: "\eba4"; opacity: 0.2; }
+    .ph-duotone.ph-devices:after { content: "\eba5"; margin-left: -1em; }
+    .ph-duotone.ph-disc:before { content: "\e564"; opacity: 0.2; }
+    .ph-duotone.ph-disc:after { content: "\e565"; margin-left: -1em; }
+    .ph-duotone.ph-file-arrow-down:before { content: "\e232"; opacity: 0.2; }
+    .ph-duotone.ph-file-arrow-down:after { content: "\e233"; margin-left: -1em; }
+    .ph-duotone.ph-file-code:before { content: "\e914"; opacity: 0.2; }
+    .ph-duotone.ph-file-code:after { content: "\e915"; margin-left: -1em; }
+    .ph-duotone.ph-floppy-disk:before { content: "\e248"; opacity: 0.2; }
+    .ph-duotone.ph-floppy-disk:after { content: "\e249"; margin-left: -1em; }
+    .ph-duotone.ph-floppy-disk-back:before { content: "\eaf4"; opacity: 0.2; }
+    .ph-duotone.ph-floppy-disk-back:after { content: "\eaf5"; margin-left: -1em; }
+    .ph-duotone.ph-folder-open:before { content: "\e256"; opacity: 0.2; }
+    .ph-duotone.ph-folder-open:after { content: "\e257"; margin-left: -1em; }
+    .ph-duotone.ph-folder-simple-plus:before { content: "\e25e"; opacity: 0.2; }
+    .ph-duotone.ph-folder-simple-plus:after { content: "\e25f"; margin-left: -1em; }
+    .ph-duotone.ph-game-controller:before { content: "\e26e"; opacity: 0.2; }
+    .ph-duotone.ph-game-controller:after { content: "\e26f"; margin-left: -1em; }
+    .ph-duotone.ph-goggles:before { content: "\ecb4"; opacity: 0.2; }
+    .ph-duotone.ph-goggles:after { content: "\ecb5"; margin-left: -1em; }
+    .ph-duotone.ph-joystick:before { content: "\ea5e"; opacity: 0.2; }
+    .ph-duotone.ph-joystick:after { content: "\ea5f"; margin-left: -1em; }
+    .ph-duotone.ph-keyboard:before { content: "\e2d8"; opacity: 0.2; }
+    .ph-duotone.ph-keyboard:after { content: "\e2d9"; margin-left: -1em; }
+    .ph-duotone.ph-magic-wand:before { content: "\e6b6"; opacity: 0.2; }
+    .ph-duotone.ph-magic-wand:after { content: "\e6b7"; margin-left: -1em; }
+    .ph-duotone.ph-paw-print:before { content: "\e648"; opacity: 0.2; }
+    .ph-duotone.ph-paw-print:after { content: "\e649"; margin-left: -1em; }
+    .ph-duotone.ph-polygon:before { content: "\e6d0"; opacity: 0.2; }
+    .ph-duotone.ph-polygon:after { content: "\e6d1"; margin-left: -1em; }
+    .ph-duotone.ph-sliders-horizontal:before { content: "\e434"; opacity: 0.2; }
+    .ph-duotone.ph-sliders-horizontal:after { content: "\e435"; margin-left: -1em; }
+    .ph-duotone.ph-stack:before { content: "\e466"; opacity: 0.2; }
+    .ph-duotone.ph-stack:after { content: "\e467"; margin-left: -1em; }
+    .ph-duotone.ph-terminal-window:before { content: "\eae8"; opacity: 0.2; }
+    .ph-duotone.ph-terminal-window:after { content: "\eae9"; margin-left: -1em; }
+    .ph-duotone.ph-trophy:before { content: "\e67e"; opacity: 0.2; }
+    .ph-duotone.ph-trophy:after { content: "\e67f"; margin-left: -1em; }
+    .ph-duotone.ph-user-circle:before { content: "\e4c4"; opacity: 0.2; }
+    .ph-duotone.ph-user-circle:after { content: "\e4c5"; margin-left: -1em; }
+    .ph-duotone.ph-user-gear:before { content: "\e4cc"; opacity: 0.2; }
+    .ph-duotone.ph-user-gear:after { content: "\e4cd"; margin-left: -1em; }
+    @font-face {
+  font-family: "Phosphor-Fill";
+  src: url("data:font/woff2;base64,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") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+    .ph-fill {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: "Phosphor-Fill" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Enable Ligatures ================ */
+  letter-spacing: 0;
+  -webkit-font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga=1";
+  -moz-font-feature-settings: "liga";
+  -ms-font-feature-settings: "liga" 1;
+  font-feature-settings: "liga";
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+  font-variant-ligatures: discretionary-ligatures;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+    .ph-fill.ph-books:before { content: "\e758"; }
+    .ph-fill.ph-calendar-check:before { content: "\e712"; }
+    .ph-fill.ph-check-circle:before { content: "\e184"; }
+    .ph-fill.ph-clock:before { content: "\e19a"; }
+    .ph-fill.ph-clock-countdown:before { content: "\ed2c"; }
+    .ph-fill.ph-compass-tool:before { content: "\ea0e"; }
+    .ph-fill.ph-crown:before { content: "\e614"; }
+    .ph-fill.ph-fire:before { content: "\e242"; }
+    .ph-fill.ph-game-controller:before { content: "\e26e"; }
+    .ph-fill.ph-hand-waving:before { content: "\e580"; }
+    .ph-fill.ph-hourglass-high:before { content: "\e2b4"; }
+    .ph-fill.ph-hourglass-medium:before { content: "\e2b8"; }
+    .ph-fill.ph-image:before { content: "\e2ca"; }
+    .ph-fill.ph-medal:before { content: "\e320"; }
+    .ph-fill.ph-play:before { content: "\e3d0"; }
+    .ph-fill.ph-power:before { content: "\e3da"; }
+    .ph-fill.ph-repeat:before { content: "\e3f6"; }
+    .ph-fill.ph-sparkle:before { content: "\e6a2"; }
+    .ph-fill.ph-star:before { content: "\e46a"; }
+    .ph-fill.ph-trophy:before { content: "\e67e"; }
+    .ph-fill.ph-warning-circle:before { content: "\e4e2"; }
+  </style>
+  <link rel="icon" href="data:,">
 
 
 
@@ -675,7 +894,7 @@
         </section>
 
         <section class="rounded-2xl bg-neutral-950 border border-neutral-800 p-4">
-          <div class="flex items-center justify-between gap-3"><div><div class="text-sm font-semibold text-white">Portable profile backup</div><p class="text-[11px] text-neutral-400 mt-1">Export or restore your name, profile icon, GamerScore, playtime, individual achievements. ROMs and emulator save files are not included.</p></div><i class="ph-duotone ph-file-json text-2xl text-red-400 shrink-0"></i></div>
+          <div class="flex items-center justify-between gap-3"><div><div class="text-sm font-semibold text-white">Portable profile backup</div><p class="text-[11px] text-neutral-400 mt-1">Export or restore your name, profile icon, GamerScore, playtime, individual achievements. ROMs and emulator save files are not included.</p></div><i class="ph-duotone ph-file-code text-2xl text-red-400 shrink-0"></i></div>
           <div class="flex flex-wrap gap-2 mt-3"><button type="button" onclick="exportNoxDeckProfile()" class="nox-btn-primary px-3 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5"><i class="ph-bold ph-export"></i> Export Profile</button><label for="profile-import-input" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"><i class="ph-bold ph-arrow-square-in"></i> Import Profile</label><input id="profile-import-input" type="file" accept=".json,application/json" class="hidden" onchange="importNoxDeckProfile(event)"></div>
         </section>
 
@@ -1832,9 +2051,14 @@
       await assignCustomIconToGame(targetId, file);
     }
 
+    function getEmbeddedImageDataUrl(value) {
+      return typeof value === 'string' &&
+        /^data:image\/(?:png|jpeg|webp|gif|bmp|avif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/]+=*$/i.test(value) ? value : '';
+    }
+
     function renderGameIconElement(game, boxClasses, iconSizeClass) {
       const sys = getSystemMeta(game.system);
-      const imgUrl = game.iconDataUrl || game.coverUrl || '';
+      const imgUrl = getEmbeddedImageDataUrl(game.iconDataUrl) || getEmbeddedImageDataUrl(game.coverUrl);
       if (imgUrl) {
         const fitCls = game.iconFit === 'contain' ? 'object-contain p-1 bg-neutral-950' : 'object-cover';
         return '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(game.title) + '" class="' + boxClasses + ' ' + fitCls + ' select-none" draggable="false">';
@@ -2156,6 +2380,10 @@
       return key.replace(/[^a-zA-Z0-9]/g, '_') + '_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '_' + str.length.toString(36);
     }
 
+    function isAssetForCore(key, core) {
+      return key.startsWith('cores/' + core + '-') || key === 'cores/reports/' + core + '.json';
+    }
+
     function pruneOrphanedSharedAssets() {
       const keepCores = hubState.keepUnusedCoresOnExport !== false;
       if (keepCores) return;
@@ -2166,7 +2394,7 @@
           continue;
         }
         if (asset.keyHint.startsWith('cores/')) {
-          const used = Array.from(activeCores).some(c => asset.keyHint.startsWith('cores/' + c));
+          const used = Array.from(activeCores).some(c => isAssetForCore(asset.keyHint, c));
           if (!used) delete hubState.sharedAssets[assetId];
         } else if (activeCores.size === 0) {
           delete hubState.sharedAssets[assetId];
@@ -2201,7 +2429,7 @@
     async function fetchAndStoreRuntimeFile(relPath, isBinary) {
       const existing = Object.values(hubState.sharedAssets || {}).find(a => a && a.keyHint === relPath);
       if (existing) {
-        if (relPath.startsWith('cores/')) {
+        if (isBinary && relPath.startsWith('cores/')) {
           const content = String(existing.content || '');
           if (!content.startsWith('nox:b64:')) throw new Error('Stored EmulatorJS core data is not in a verifiable format.');
           await verifyEmulatorCoreIntegrity(relPath, decodeBase64ToBytes(content.slice(8)));
@@ -2252,8 +2480,7 @@
         await fetchAndStoreRuntimeFile('loader.js', false);
         await fetchAndStoreRuntimeFile('emulator.min.js', false);
         await fetchAndStoreRuntimeFile('emulator.min.css', false);
-        try { await fetchAndStoreRuntimeFile('version.json', false); } catch (e) {}
-        try { await fetchAndStoreRuntimeFile('localization/en.json', false); } catch (e) {}
+        try { await fetchAndStoreRuntimeFile('cores/reports/' + coreName + '.json', false); } catch (e) {}
         try { await fetchAndStoreRuntimeFile('compression/extract7z.js', false); } catch (e) {}
         try { await fetchAndStoreRuntimeFile('compression/extractzip.js', false); } catch (e) {}
 
@@ -2502,7 +2729,7 @@
           playSessions: Math.max(0, Math.floor(Number(g.playSessions) || 0)),
           longestSessionSeconds: Math.max(0, Math.floor(Number(g.longestSessionSeconds) || 0)),
           favorite: Boolean(g.favorite),
-          iconDataUrl: g.iconDataUrl || g.coverUrl || '',
+          iconDataUrl: getEmbeddedImageDataUrl(g.iconDataUrl) || getEmbeddedImageDataUrl(g.coverUrl),
           iconFit: g.iconFit || 'cover',
           noxAchievementUnlocks: sanitizeGameAchievementUnlocks(g.noxAchievementUnlocks)
         };
@@ -3265,7 +3492,7 @@
           k.startsWith('compression/') ||
           k.startsWith('localization/') ||
           k === 'version.json' ||
-          k.startsWith('cores/' + coreName)
+          isAssetForCore(k, coreName)
         ) {
           bundle[k] = asset.content;
         }
@@ -3566,6 +3793,10 @@
         '  const noxOriginalFetchForIntegrity = window.fetch.bind(window);',
         '  window.fetch = async function(input, init) {',
         '    const url = typeof input === "string" ? input : (input && input.url) || "";',
+        '    // The pinned runtime checks for updates automatically on localhost.',
+        '    if (url === "https://cdn.emulatorjs.org/stable/data/version.json") {',
+        '      return new Response(JSON.stringify({ version: "4.2.3", current_version: "4.2.3" }), { headers: { "Content-Type": "application/json" } });',
+        '    }',
         '    const response = await noxOriginalFetchForIntegrity(input, init);',
         '    if (response.ok && /(?:^|\\/)cores\\/[^/?#]+\\.data(?:[?#]|$)/.test(url)) {',
         '      await verifyCoreIntegrity(url, await response.clone().arrayBuffer());',
@@ -3681,7 +3912,8 @@
         '  window.EJS_threads = ' + JSON.stringify(hubState.performanceThreads !== false) + ' && window.crossOriginIsolated === true && typeof window.SharedArrayBuffer === "function";',
         '  if (' + JSON.stringify(Boolean(hubState.performanceLowEffects)) + ') window.EJS_defaultOptions = { shader: "disabled" };',
         '  window.EJS_disableDatabases = true;',
-        '  window.EJS_disableAutoLang = true;',
+        '  // The EmulatorJS 4.2.3 loader skips locale downloads when this flag is false.',
+        '  window.EJS_disableAutoLang = false;',
         '  // NoxDeck owns saves, cheats, restart, fullscreen, and exit; keep only emulator-specific tools.',
         '  window.EJS_Buttons = { playPause:false, play:false, pause:false, restart:false, mute:false, unmute:false, fullscreen:false, enterFullscreen:false, exitFullscreen:false, saveState:false, loadState:false, screenRecord:false, cheat:false, saveSavFiles:false, loadSavFiles:false, quickSave:false, quickLoad:false, screenshot:false, cacheManager:false, exitEmulation:false, settings:true, volume:true, gamepad:true };',
         '  window.EJS_color = "#dc2626";',
@@ -4368,12 +4600,13 @@
       const rec = getGameSaveRecord(gameId);
       const safeId = escapeHtml(gameId);
 
+      const autosaveThumbnail = getEmbeddedImageDataUrl(rec.autosave?.thumbnail);
       const autoCard = rec.autosave
         ? [
           '<div class="p-4 rounded-2xl bg-red-950/35 border border-red-900/70 flex items-center justify-between gap-3">',
           '  <div class="flex items-center gap-3 min-w-0">',
-          (rec.autosave.thumbnail
-            ? '<img src="' + rec.autosave.thumbnail + '" class="w-16 h-12 rounded-xl object-cover border border-neutral-700 shrink-0">'
+          (autosaveThumbnail
+            ? '<img src="' + autosaveThumbnail + '" class="w-16 h-12 rounded-xl object-cover border border-neutral-700 shrink-0">'
             : '<div class="w-16 h-12 rounded-xl bg-neutral-900 text-red-400 border border-neutral-700 flex items-center justify-center shrink-0"><i class="ph-duotone ph-clock-counter-clockwise text-2xl"></i></div>'),
           '    <div class="min-w-0">',
           '      <div class="flex items-center gap-2"><span class="text-xs font-bold text-white">Rolling Autosave</span><span class="px-1.5 py-0.2 rounded bg-red-600 text-white text-[10px] font-mono">1 Slot</span></div>',
@@ -4407,11 +4640,12 @@
       ].join('\n');
 
       const slotsHtml = rec.slots.map((slot, i) => {
+        const thumbnail = getEmbeddedImageDataUrl(slot?.thumbnail);
         return [
           '<div class="p-3 rounded-2xl bg-neutral-950/70 border border-neutral-800 flex items-center justify-between gap-3">',
           '  <div class="flex items-center gap-3 min-w-0">',
-          (slot && slot.thumbnail
-            ? '<img src="' + slot.thumbnail + '" class="w-14 h-10 rounded-lg object-cover border border-neutral-700 shrink-0">'
+          (thumbnail
+            ? '<img src="' + thumbnail + '" class="w-14 h-10 rounded-lg object-cover border border-neutral-700 shrink-0">'
             : '<div class="w-14 h-10 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-500 font-mono text-xs font-bold flex items-center justify-center shrink-0">#' + (i + 1) + '</div>'),
           '    <div class="min-w-0">',
           '      <div class="text-xs font-bold text-white">State Slot #' + (i + 1) + (i === 0 ? ' <span class="text-[10px] font-mono text-red-400">(F5/F8)</span>' : '') + '</div>',
@@ -5726,7 +5960,7 @@
       const game = hubState.games.find(g => g.id === gameId);
       if (!game) return;
       inspectingGameId = gameId;
-      inspectorDraftIconUrl = game.iconDataUrl || '';
+      inspectorDraftIconUrl = getEmbeddedImageDataUrl(game.iconDataUrl) || getEmbeddedImageDataUrl(game.coverUrl);
       inspectorDraftIconFit = game.iconFit || 'cover';
 
       document.getElementById('inspector-title').textContent = 'Configure — ' + game.title;
@@ -5796,12 +6030,12 @@
       let removed = false;
       for (const [assetId, asset] of Object.entries(hubState.sharedAssets || {})) {
         const key = asset && asset.keyHint;
-        if (key && key.startsWith('cores/') && Array.from(coreNames).some(core => key.startsWith('cores/' + core))) {
+        if (key && key.startsWith('cores/') && Array.from(coreNames).some(core => isAssetForCore(key, core))) {
           delete hubState.sharedAssets[assetId];
           removed = true;
         }
       }
-      const hasAnyCore = Object.values(hubState.sharedAssets || {}).some(a => a && a.keyHint && a.keyHint.startsWith('cores/'));
+      const hasAnyCore = Object.values(hubState.sharedAssets || {}).some(a => a && a.keyHint && a.keyHint.startsWith('cores/') && a.keyHint.endsWith('.data'));
       if (!hasAnyCore) {
         for (const [assetId, asset] of Object.entries(hubState.sharedAssets || {})) {
           if (asset && asset.category === 'engine-core') delete hubState.sharedAssets[assetId];
@@ -5824,7 +6058,7 @@
     }
 
     function confirmUninstallAllCores() {
-      const count = Object.values(hubState.sharedAssets || {}).filter(a => a && a.keyHint && a.keyHint.startsWith('cores/')).length;
+      const count = Object.values(hubState.sharedAssets || {}).filter(a => a && a.keyHint && a.keyHint.startsWith('cores/') && a.keyHint.endsWith('.data')).length;
       if (!count) { showToast('There are no bundled offline core files to remove.', 'info'); return; }
       openConfirmModal('Uninstall all offline cores?', 'Remove all bundled emulator core files and their shared runtime files. Your ROMs, settings, and saves will stay. Games can still use the online emulator runtime.', 'Uninstall All', () => {
         hubState.sharedAssets = {};
