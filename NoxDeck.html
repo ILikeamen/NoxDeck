@@ -430,9 +430,12 @@ SOFTWARE.
     body [class*="bg-amber-"] { background-color:var(--nd-highlight) !important; }
     ::-webkit-scrollbar-track { background:var(--nd-page); } ::-webkit-scrollbar-thumb { background:var(--nd-scroll); } ::-webkit-scrollbar-thumb:hover { background:var(--nd-accent); }
     ::selection { color:var(--nd-text); background:var(--nd-accent); }
-      body .nox-gamerscore-badge { background:var(--nd-accent-bright) !important; color:#090909 !important; border-color:var(--nd-accent-deep) !important; }
-    body .nox-gamerscore-badge * { color:#090909 !important; }
-    body .nox-gamerscore-card, body .nox-gamerscore-card * { background-color:var(--nd-accent-bright) !important; color:#090909 !important; border-color:var(--nd-accent-deep) !important; }
+    .nox-gamerscore-badge, .nox-gamerscore-card {
+      background-color: #171717;
+      background-color: color-mix(in srgb, var(--nd-accent-bright) 18%, #171717);
+      border-color: var(--nd-accent-bright);
+      color: #fff;
+    }
     #achievements-modal-body [class*="bg-amber-"], #profile-game-achievements [class*="bg-amber-"] { background-color:var(--nd-badge) !important; }
     #achievements-modal-body [class*="bg-amber-400"], #achievements-modal-body [class*="bg-amber-500"], #profile-game-achievements [class*="bg-amber-400"], #profile-game-achievements [class*="bg-amber-500"] { background-color:var(--nd-accent-bright) !important; }
     #achievements-modal-body [class*="text-amber-"], #profile-game-achievements [class*="text-amber-"] { color:var(--nd-accent-bright) !important; }
@@ -628,7 +631,7 @@ SOFTWARE.
         </button>
         <button type="button" onclick="openProfileModal()" title="Player profile and backups" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
           <i class="ph-duotone ph-user-circle text-red-400 text-sm"></i>
-          <span class="hidden sm:inline">Profile</span><span id="hub-profile-score" class="nox-gamerscore-badge px-1.5 py-0.5 rounded-md bg-amber-950/60 text-amber-200 border border-amber-800/50 text-[10px] font-mono">0 GS</span>
+          <span class="hidden sm:inline">Profile</span><span id="hub-profile-score" class="nox-gamerscore-badge px-1.5 py-0.5 rounded-md border text-[10px] font-mono">0 GS</span>
         </button>
         <button type="button" onclick="openAchievementsModal()" title="View NoxDeck achievements" class="nox-btn-subtle px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
           <i class="ph-fill ph-trophy text-red-400 text-sm"></i>
@@ -720,7 +723,7 @@ SOFTWARE.
         <button type="button" onclick="openProfileModal()" aria-label="View player profile" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="View your NoxDeck profile and GamerScore">
           <i class="ph-duotone ph-user-circle text-red-400 text-sm"></i>
           <span class="hidden md:inline">Profile</span>
-          <span id="player-profile-score" class="nox-gamerscore-badge hidden lg:inline px-1.5 py-0.5 rounded-md bg-amber-950/60 text-amber-200 border border-amber-800/50 text-[10px] font-mono">0 GS</span>
+          <span id="player-profile-score" class="nox-gamerscore-badge hidden lg:inline px-1.5 py-0.5 rounded-md border text-[10px] font-mono">0 GS</span>
         </button>
 
         <button type="button" onclick="togglePlayerDrawer('saves')" id="player-saves-btn" class="px-2.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
@@ -862,7 +865,7 @@ SOFTWARE.
               <div id="profile-display-name-preview" class="text-xl sm:text-2xl font-display font-bold text-white truncate">NoxDeck Player</div>
               <div id="profile-rank-label" class="text-xs text-neutral-400 mt-1">New Player · Building your collection</div>
               <div class="flex flex-wrap items-center gap-2 mt-3">
-                <span class="nox-gamerscore-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/60 border border-amber-800/60 text-amber-200 text-sm font-bold"><i class="ph-fill ph-trophy"></i><span id="profile-gamerscore-value">0 GS</span></span>
+                <span class="nox-gamerscore-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-bold"><i class="ph-fill ph-trophy"></i><span id="profile-gamerscore-value">0 GS</span></span>
                 <span class="px-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-700 text-neutral-300 text-xs"><span id="profile-unlocks-value">0 achievements</span></span>
               </div>
             </div>
@@ -2235,135 +2238,235 @@ SOFTWARE.
       'compression/extractzip.js'
     ]);
 
-    // SHA-256 values for EmulatorJS 4.2.3 core data assets.
+    // Set this to the HTTPS address of the Cloudflare deployment that hosts Noxed.
+    const NOXED_HOST = 'https://noxdeck-noxed.ilikeamen.workers.dev/';
+    const NOXED_API_PATH = 'api/noxed/v1/';
+    const NOXED_RUNTIME_VERSION = '1.1.0';
+
+    async function readNoxedManifest(host, apiPath, expectedVersion) {
+      const manifestUrl = new URL(apiPath + 'manifest.json', host);
+      const directAssets = new URL('data/', host);
+      const apiAssets = new URL(apiPath + 'assets/', host);
+
+      async function readJson(url) {
+        const response = await fetch(url, {
+          mode: 'cors', credentials: 'omit', redirect: 'error', cache: 'no-store',
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }
+
+      let manifest;
+      try {
+        manifest = await readJson(manifestUrl);
+      } catch (manifestError) {
+        // Older dashboard uploads can serve the emulator even when the manifest is missing.
+        try {
+          const version = await readJson(new URL('version.json', directAssets));
+          manifest = { ...version, protocol: 1, assetRoot: directAssets.pathname, loader: 'loader.js' };
+        } catch (versionError) {
+          throw new Error('NoxDeck could not read the manifest or version.json from ' + manifestUrl.host +
+            '. Open Noxed version below to check the address and upload.');
+        }
+      }
+      if (manifest?.protocol !== 1 || manifest.fork !== 'Noxed' || manifest.fork_version !== expectedVersion) {
+        throw new Error('The Cloudflare site is not serving Noxed ' + expectedVersion + '.');
+      }
+      const assetBase = [directAssets, apiAssets].find(url => url.pathname === manifest.assetRoot);
+      if (!assetBase || manifest.loader !== 'loader.js') {
+        throw new Error('The Noxed manifest returned an unexpected asset endpoint.');
+      }
+      return { assetBase: assetBase.href, loaderUrl: new URL(manifest.loader, assetBase).href };
+    }
     const EMULATORJS_CORE_SHA256 = {
+      "cores/81-legacy-wasm.data": "3876882dad34573e43809519805db9398d63c40caf8a6464520fd3b111422432",
+      "cores/81-thread-legacy-wasm.data": "5eb44eb0bdbb0ca6af47b83a5c5a9722ebfaa7f572556df7c80b03250f70cd74",
+      "cores/81-thread-wasm.data": "acaa248bac5459b196e69ebb7b01beae3948c0169c503a831063e52efcbadc82",
+      "cores/81-wasm.data": "61d7bad7bd3d1e1a375798d724679fb466d8132823aa8f0fdc02704e83273767",
+      "cores/a5200-legacy-wasm.data": "f1813f8e316c59cd62ff93512389abb5a3471843557880fd3b2abd5f10d993b7",
+      "cores/a5200-thread-legacy-wasm.data": "0cc8adf6df0c7a7081c0bbdde3e24ac08c04a26d0d36a9c4177498023812a04f",
       "cores/a5200-thread-wasm.data": "dfda5a69d867f4b5f7384443f72928a22751a04e1bb0a06e0f8058c8045e54bd",
+      "cores/a5200-wasm.data": "c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef",
       "cores/beetle_vb-legacy-wasm.data": "0a48fe957c002e01f7c5801765af36e5dd82410900727db5ac51459631aa888d",
       "cores/beetle_vb-thread-legacy-wasm.data": "c2764a0873c206a961d9cb2490710f536bd101d74b77d1328222ce3883404303",
-      "cores/beetle_vb-wasm.data": "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692",
-      "cores/desmume-legacy-wasm.data": "2af5d9642356b9ff8460a04ae5ab013afe34825abaded974a9b613dab73c1d4b",
-      "cores/desmume-wasm.data": "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572",
-      "cores/a5200-wasm.data": "c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef",
-      "cores/a5200-thread-legacy-wasm.data": "0cc8adf6df0c7a7081c0bbdde3e24ac08c04a26d0d36a9c4177498023812a04f",
-      "cores/dosbox_pure-thread-legacy-wasm.data": "08091b90db3d99cbcc571512b909906033d2957c290cd1865ba957dadc994f21",
       "cores/beetle_vb-thread-wasm.data": "e46c7fcecdf0ebfdbfb85159152352c5ee32d8297a802f9010255ce20bb61848",
-      "cores/dosbox_pure-thread-wasm.data": "d96b657d3f2be94fec41531575e2afafd1f3cceed046b73ca34d69564aa4cc11",
-      "cores/desmume-thread-wasm.data": "a7727e47669429264797bb06ff47b0558df06fd7a6bde80198cf10cdc0354090",
-      "cores/a5200-legacy-wasm.data": "f1813f8e316c59cd62ff93512389abb5a3471843557880fd3b2abd5f10d993b7",
-      "cores/fbneo-legacy-wasm.data": "9dbb6242c028f4179549f324688b654353881beb552292f939bc6171a0828b5f",
+      "cores/beetle_vb-wasm.data": "3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692",
+      "cores/cap32-legacy-wasm.data": "a5dbecdcf1e98976c760f1d2037d78d1a73d8f6f4f6c1546d53897dcea6844f2",
+      "cores/cap32-thread-legacy-wasm.data": "4bffbd5971897b380211cfd5ff1aef1d3811f84fc2c91646e9502fc745a90001",
+      "cores/cap32-thread-wasm.data": "6aa676051590dd8c7dd46a19a6f20760614e3c2db273e93d1a1da2e0da016add",
+      "cores/cap32-wasm.data": "a6ab367842fb8f0c25d8fcb7c7ba359941dca529a93dbf1c86979dc4d67f664e",
+      "cores/crocods-legacy-wasm.data": "5990489d12ca34272c7e00bfc0a34109739a48ff566076c9ebbd7662800f1dd8",
+      "cores/crocods-thread-legacy-wasm.data": "0cd07d7e4ba1f40bef3894c54bcdf7a998213d17da2ff73f6253606f49ac0173",
+      "cores/crocods-thread-wasm.data": "f9f296b1100156e3b52bced19e53511334ca19a5f68bc98e5d6d9834aebb7378",
+      "cores/crocods-wasm.data": "087a1c9f0c620fccb4e9e29390ce3f0eba9e52d624a9cb7fa3c0348b1a0a2c26",
+      "cores/desmume-legacy-wasm.data": "2af5d9642356b9ff8460a04ae5ab013afe34825abaded974a9b613dab73c1d4b",
       "cores/desmume-thread-legacy-wasm.data": "311bd36e8c4275c389e04f9c704e4ca95aa389a019753eecb5be00e35f7ad92a",
-      "cores/fbneo-wasm.data": "315a25e0bcd61d58ee0d9e8b1dbf3740b9e0ca4b7d0726f848ce1068de73437c",
-      "cores/fceumm-wasm.data": "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
-      "cores/fceumm-thread-wasm.data": "4ad3b222c51963a95f3f44d9c99910766d54402658bf252e8ce4813b58465e2a",
-      "cores/gambatte-thread-wasm.data": "7fd8f7d94fde1e2eea02659b0bd7679b5621b60f1ff0ea4c8b02753759ba1686",
-      "cores/fbneo-thread-wasm.data": "78ed565a670462465c2e62bfdcdb2bf6bbe6691ebdb998459a4196faae07eec9",
+      "cores/desmume-thread-wasm.data": "a7727e47669429264797bb06ff47b0558df06fd7a6bde80198cf10cdc0354090",
+      "cores/desmume-wasm.data": "a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572",
+      "cores/desmume2015-legacy-wasm.data": "ba82a44d33c8916f001f023de42ff1f6d5324a62cd767919f40843d1d007bb58",
+      "cores/desmume2015-thread-legacy-wasm.data": "32128b8580acddac0bddaed47961b37bf556b2d9284ec0878778464bb073c474",
+      "cores/desmume2015-thread-wasm.data": "3724e0f1bacb80f76df2a3b3c9cc5af274157d6da4787581270d67e5a11de855",
+      "cores/desmume2015-wasm.data": "6f45da7f37007c0a69b7d91490b43e8294d4d642d1cc4ac999b341416f1ce13f",
+      "cores/dosbox_pure-thread-legacy-wasm.data": "08091b90db3d99cbcc571512b909906033d2957c290cd1865ba957dadc994f21",
+      "cores/dosbox_pure-thread-wasm.data": "d96b657d3f2be94fec41531575e2afafd1f3cceed046b73ca34d69564aa4cc11",
+      "cores/fbalpha2012_cps1-legacy-wasm.data": "151e8b2681b3afe4eb9fe3a9a7d07d05edd3daa4a33270e2110ede7db63c3c99",
+      "cores/fbalpha2012_cps1-thread-legacy-wasm.data": "646657a8feeb8bd0ff7eb373585e12c28bfcd760942b7563435ebd3e4eebf203",
+      "cores/fbalpha2012_cps1-thread-wasm.data": "9d155d6b1dfffdc2f57ca3332219d7e394522ce5e1be6c4ab09f4a0aed62b953",
+      "cores/fbalpha2012_cps1-wasm.data": "15b47667eb3c3746649c79e997b9f8c463f83bed9f61f51322cbe4db3d6e078e",
+      "cores/fbalpha2012_cps2-legacy-wasm.data": "f8961589991031517e49363ae5f1655963c4ec4e2e3074f861d36380c041f9ad",
+      "cores/fbalpha2012_cps2-thread-legacy-wasm.data": "fab6151395d63735e6ec3091725db59979086ff856d2be88f55c1967e47ec80f",
+      "cores/fbalpha2012_cps2-thread-wasm.data": "3597e5ff74b3ce60f377c27d2a807f205f4329a983bb720b32420f0af3600d35",
+      "cores/fbalpha2012_cps2-wasm.data": "432c2dd513603b04ccbf4e81f282f012763d2435311805443e2bd0cc9021d8d1",
+      "cores/fbneo-legacy-wasm.data": "9dbb6242c028f4179549f324688b654353881beb552292f939bc6171a0828b5f",
       "cores/fbneo-thread-legacy-wasm.data": "59386c3a3a9e0d516d92cd9a32251778d925a69e3e73193ed365cb414bbd7c14",
-      "cores/gambatte-wasm.data": "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb",
+      "cores/fbneo-thread-wasm.data": "78ed565a670462465c2e62bfdcdb2bf6bbe6691ebdb998459a4196faae07eec9",
+      "cores/fbneo-wasm.data": "315a25e0bcd61d58ee0d9e8b1dbf3740b9e0ca4b7d0726f848ce1068de73437c",
       "cores/fceumm-legacy-wasm.data": "f1054b094e7149fd6278485bc1b2e51ff75c5259048ddb1134171e53d651f239",
-      "cores/gambatte-legacy-wasm.data": "940a7381d51223c0be0c0f98d1a988d42cc98d03c27b392cbd29cb9f357b5f62",
-      "cores/genesis_plus_gx-legacy-wasm.data": "2a1edeb68d7ec882149ed3cd5d3aa95a6ac231ebabaf82cdb56175a8b62967cc",
-      "cores/genesis_plus_gx-wasm.data": "190297a6f86757405090f1a2266f67dfe1a570a528c583434ed3641a5664f768",
-      "cores/genesis_plus_gx-thread-wasm.data": "2455919c32bbde27b6d74eadf7694ea4d137c149ce2fa7d279e54e9bee993132",
       "cores/fceumm-thread-legacy-wasm.data": "6b62276c8a0d03bf2473d5e0c1bb78c0bdb11c31ed7fc2bb86f5c1df8a83909d",
+      "cores/fceumm-thread-wasm.data": "4ad3b222c51963a95f3f44d9c99910766d54402658bf252e8ce4813b58465e2a",
+      "cores/fceumm-wasm.data": "8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493",
+      "cores/fuse-legacy-wasm.data": "86d844184aade4e22b7306a09da8fa109d26316aa2eb3cc67a033cccca46671d",
+      "cores/fuse-thread-legacy-wasm.data": "ef611ea991cbab22930db9511b990ba2673468565b1732a4203aa331468c4ffa",
+      "cores/fuse-thread-wasm.data": "68d41bd4084d3f7940987b29319424c84450b9d82195e3c9dd9629101d77c7da",
+      "cores/fuse-wasm.data": "791fe40dfba9ac236c5c14d629d555133c5fe3c36d1dbdc2a48ced487da51373",
+      "cores/gambatte-legacy-wasm.data": "940a7381d51223c0be0c0f98d1a988d42cc98d03c27b392cbd29cb9f357b5f62",
       "cores/gambatte-thread-legacy-wasm.data": "5d41544df5d8c4a14708de2f01f5ef47d17a2ef728306b4ccdfb3f9cbaddd644",
-      "cores/gearcoleco-wasm.data": "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606",
-      "cores/gearcoleco-thread-legacy-wasm.data": "6cd53b218f45292d164abc6bf22a1c0b7a120bbe0d8ab4c243ba82bc04749be8",
+      "cores/gambatte-thread-wasm.data": "7fd8f7d94fde1e2eea02659b0bd7679b5621b60f1ff0ea4c8b02753759ba1686",
+      "cores/gambatte-wasm.data": "ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb",
       "cores/gearcoleco-legacy-wasm.data": "64de8d0c89b3e56d52c9419d5eae7f7f93d04a4dac36eedf543e4180ec9d2ca0",
+      "cores/gearcoleco-thread-legacy-wasm.data": "6cd53b218f45292d164abc6bf22a1c0b7a120bbe0d8ab4c243ba82bc04749be8",
       "cores/gearcoleco-thread-wasm.data": "c55e85e3245afe4af552d3784f9233537ae2b19dd71205fd641194a1e0c07ed5",
-      "cores/handy-thread-wasm.data": "752b877f492694258e23b0bfed6a8382aa53691346c84f862ef19b666a5fea1f",
+      "cores/gearcoleco-wasm.data": "164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606",
+      "cores/genesis_plus_gx-legacy-wasm.data": "2a1edeb68d7ec882149ed3cd5d3aa95a6ac231ebabaf82cdb56175a8b62967cc",
       "cores/genesis_plus_gx-thread-legacy-wasm.data": "988141b1d75a25eeb9e3594bd3e04c7b208e2a49219c38f2941901c91a703909",
+      "cores/genesis_plus_gx-thread-wasm.data": "2455919c32bbde27b6d74eadf7694ea4d137c149ce2fa7d279e54e9bee993132",
+      "cores/genesis_plus_gx-wasm.data": "190297a6f86757405090f1a2266f67dfe1a570a528c583434ed3641a5664f768",
+      "cores/handy-legacy-wasm.data": "6fadae42b263deca542d5de8ff6b663ebfbf03d2b013b89e980b9273b873bd84",
+      "cores/handy-thread-legacy-wasm.data": "966a5864c0143a8a8d3a5c93c0a330b65ce6716252e2438d078bc03c80250ec9",
+      "cores/handy-thread-wasm.data": "752b877f492694258e23b0bfed6a8382aa53691346c84f862ef19b666a5fea1f",
+      "cores/handy-wasm.data": "ab49f61338fcc3b79a945b02005815066c4d9aadb8de6ab59c408dc158aaeeff",
+      "cores/mame2003-legacy-wasm.data": "626e29f411f2a922110b311a4587f51c05424183424d5df9fddb6ef82a6faf2f",
+      "cores/mame2003-thread-legacy-wasm.data": "cee6b1883c7a5c7be0c547c44820dd6774529bffd818b83627417f01ef8a5c13",
+      "cores/mame2003-thread-wasm.data": "8b1fca57ba0c955a62f0bffe604aa9604ba40d4097362910205af489b6058020",
+      "cores/mame2003-wasm.data": "064d33170bcad1e2f53145dc5ddb10257ec26adf8b4cfed92ce9e99bf017e861",
+      "cores/mame2003_plus-legacy-wasm.data": "a01286082b7b2b83cc10e702afaf730f5effedb49e583a6ca73f59bc28b0c12a",
+      "cores/mame2003_plus-thread-legacy-wasm.data": "5b60a8101fd9cbd65bee6a723eac88e0350552fb0fe939786d66f40118c1d2c3",
+      "cores/mame2003_plus-thread-wasm.data": "66daad3091cface59814910d2e390eab84c37b352d7bcc185fafaf95532b8bc3",
       "cores/mame2003_plus-wasm.data": "cb6d9c80a88b65d1579d16d02128a678f8d1cd3f51de1479e647cea27b13247b",
       "cores/mednafen_ngp-legacy-wasm.data": "694089f04886d400b3672077ec9f32f408df26a8b204af6b4f3723197ea749c8",
-      "cores/mame2003_plus-legacy-wasm.data": "a01286082b7b2b83cc10e702afaf730f5effedb49e583a6ca73f59bc28b0c12a",
-      "cores/mednafen_ngp-wasm.data": "cdfe377bd380e418507dccda50d8664eecb06ebe1d2e5fbf5f397be859d1c83d",
-      "cores/mednafen_pce-wasm.data": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
-      "cores/handy-legacy-wasm.data": "6fadae42b263deca542d5de8ff6b663ebfbf03d2b013b89e980b9273b873bd84",
-      "cores/handy-wasm.data": "ab49f61338fcc3b79a945b02005815066c4d9aadb8de6ab59c408dc158aaeeff",
-      "cores/mednafen_pce-legacy-wasm.data": "c3d6e52680175b5528964b2c506a462bfd330d856661f28c5a54f7114b9b9a4c",
-      "cores/mednafen_pce-thread-wasm.data": "adac686eca0e9aa33a7ae10ece0891c255c808fa4125bb4a0033b36415553464",
-      "cores/handy-thread-legacy-wasm.data": "966a5864c0143a8a8d3a5c93c0a330b65ce6716252e2438d078bc03c80250ec9",
-      "cores/mame2003_plus-thread-wasm.data": "66daad3091cface59814910d2e390eab84c37b352d7bcc185fafaf95532b8bc3",
-      "cores/mednafen_pcfx-wasm.data": "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e",
-      "cores/mednafen_pcfx-thread-wasm.data": "0cfad7733ee2f390e7fef109b8eb986ecb15ea6736fe44e4636fa51b4ab3fd56",
       "cores/mednafen_ngp-thread-legacy-wasm.data": "3a436ece023f7e9664474dac06306746647790d872a1fbc51f3f0221a09c5745",
       "cores/mednafen_ngp-thread-wasm.data": "645ec7adca1f769620ab0351be903b4da962394522ab78e8b9aa8be88991b9c8",
-      "cores/mednafen_pcfx-legacy-wasm.data": "77c01ee45a7c694f8397009636182b2a8b7557b0353c2ea7bade64ab4088ba3a",
-      "cores/mednafen_wswan-wasm.data": "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626",
-      "cores/mame2003_plus-thread-legacy-wasm.data": "5b60a8101fd9cbd65bee6a723eac88e0350552fb0fe939786d66f40118c1d2c3",
-      "cores/mednafen_pcfx-thread-legacy-wasm.data": "ebf3e908514e720a9198b9cca4854b7dc629a62591e42577719cbd2692beb2d4",
-      "cores/mednafen_wswan-legacy-wasm.data": "5f75fd9d9b93a5e807ef086843c603371eb1a17fed73ff7398e16c5f5ba72605",
+      "cores/mednafen_ngp-wasm.data": "cdfe377bd380e418507dccda50d8664eecb06ebe1d2e5fbf5f397be859d1c83d",
+      "cores/mednafen_pce-legacy-wasm.data": "c3d6e52680175b5528964b2c506a462bfd330d856661f28c5a54f7114b9b9a4c",
       "cores/mednafen_pce-thread-legacy-wasm.data": "850dc71aee33c259b066487f8104a95c9c1606afdc67ff17e88e082a4ec8b0af",
-      "cores/melonds-wasm.data": "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb",
+      "cores/mednafen_pce-thread-wasm.data": "adac686eca0e9aa33a7ae10ece0891c255c808fa4125bb4a0033b36415553464",
+      "cores/mednafen_pce-wasm.data": "29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3",
+      "cores/mednafen_pcfx-legacy-wasm.data": "77c01ee45a7c694f8397009636182b2a8b7557b0353c2ea7bade64ab4088ba3a",
+      "cores/mednafen_pcfx-thread-legacy-wasm.data": "ebf3e908514e720a9198b9cca4854b7dc629a62591e42577719cbd2692beb2d4",
+      "cores/mednafen_pcfx-thread-wasm.data": "0cfad7733ee2f390e7fef109b8eb986ecb15ea6736fe44e4636fa51b4ab3fd56",
+      "cores/mednafen_pcfx-wasm.data": "7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e",
+      "cores/mednafen_psx_hw-legacy-wasm.data": "6309e0ce0a6055fa3a0997c22c33fb0d55f775d05f6a2fa669b7ebaeb236a453",
+      "cores/mednafen_psx_hw-thread-legacy-wasm.data": "ee002127b5e4c1acdd9aa6df23b42a9c16a7ded6007a98b83ee84797d2c930b6",
+      "cores/mednafen_psx_hw-thread-wasm.data": "6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304",
       "cores/mednafen_psx_hw-wasm.data": "29d771779b83b4bfb2be1cf5743b26e7b2897c7fcfb87422cefe2f3a47a63e36",
+      "cores/mednafen_wswan-legacy-wasm.data": "5f75fd9d9b93a5e807ef086843c603371eb1a17fed73ff7398e16c5f5ba72605",
+      "cores/mednafen_wswan-thread-legacy-wasm.data": "205e8dfd7ec7637eb11b252aa4e2778150d6521bf4b251da42f034c8a2110d5a",
       "cores/mednafen_wswan-thread-wasm.data": "b93ab8035b9ac3cef74baa5626154a36b96492e6777faa8f1022c5df25a6c65f",
+      "cores/mednafen_wswan-wasm.data": "234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626",
       "cores/melonds-legacy-wasm.data": "9707c56d903daa699dbc725b065e63bc09834a94b143ee0f3b3c1520c6e3b54f",
-      "cores/mgba-wasm.data": "01fcaf6d4296ef1db6676e0c69400c4474e24572d0b2b99cc097e4ae885e02d7",
+      "cores/melonds-thread-legacy-wasm.data": "47260c5ad2355dcc324363733b4ed4b05ae01069d2ba8d896c91790ab1f89d3b",
       "cores/melonds-thread-wasm.data": "2f81a605d8eab544aabdac01ada45a21c3a8d9f9ccdf4ec1238c942cbd0631ca",
+      "cores/melonds-wasm.data": "f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb",
       "cores/mgba-legacy-wasm.data": "e300d2f368c82bf61d77c972c36e367cf16408ec3d50beede080337519a3d696",
+      "cores/mgba-thread-legacy-wasm.data": "6fc1184bcb0a855497ca323840a767beb7b4b3c9e4ca55d41d505cdeb0c941d8",
       "cores/mgba-thread-wasm.data": "c3b948e3112067af494805730101173ee1b43900765eb113eec0fd3fc5675c3b",
+      "cores/mgba-wasm.data": "01fcaf6d4296ef1db6676e0c69400c4474e24572d0b2b99cc097e4ae885e02d7",
       "cores/mupen64plus_next-legacy-wasm.data": "425072f4bf94eec02633cbe9b84f47d6803dc0ec1b3c3b8de3ebbd2eb5617c3f",
+      "cores/mupen64plus_next-thread-legacy-wasm.data": "891b2dc361eb0a938ed68bb9434d4de571398138cc78022ecd896b765f9b4664",
       "cores/mupen64plus_next-thread-wasm.data": "6583054c07a6c80692e69a7faa3be0f9e2ef8e6dd647fdc090238eb4dca37ccc",
       "cores/mupen64plus_next-wasm.data": "2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc",
-      "cores/melonds-thread-legacy-wasm.data": "47260c5ad2355dcc324363733b4ed4b05ae01069d2ba8d896c91790ab1f89d3b",
-      "cores/mednafen_psx_hw-legacy-wasm.data": "6309e0ce0a6055fa3a0997c22c33fb0d55f775d05f6a2fa669b7ebaeb236a453",
-      "cores/mednafen_psx_hw-thread-wasm.data": "6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304",
-      "cores/nestopia-thread-wasm.data": "8a57882635d8e93d97a1ff11e4a179c58df13e4f28553efee236bd82eccb7399",
-      "cores/mednafen_wswan-thread-legacy-wasm.data": "205e8dfd7ec7637eb11b252aa4e2778150d6521bf4b251da42f034c8a2110d5a",
-      "cores/parallel_n64-wasm.data": "873755608d41a604f3eee11b631f1cbe7e4d8c4d10c92859c27941299c8ef6a6",
-      "cores/mednafen_psx_hw-thread-legacy-wasm.data": "ee002127b5e4c1acdd9aa6df23b42a9c16a7ded6007a98b83ee84797d2c930b6",
+      "cores/nestopia-legacy-wasm.data": "d3b1e6d3f0abd55a174d666303e51e06a208c257207ebeb734982a32595e1ac7",
       "cores/nestopia-thread-legacy-wasm.data": "f807a17310424c1f47eb7e4f58d30122a1abe59b04f76f1000916cde976d4294",
-      "cores/parallel_n64-thread-wasm.data": "ac032be07456e7d8117c02533e6fa3a208d472a69034a9207925820695da02f5",
+      "cores/nestopia-thread-wasm.data": "8a57882635d8e93d97a1ff11e4a179c58df13e4f28553efee236bd82eccb7399",
+      "cores/nestopia-wasm.data": "051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375",
+      "cores/opera-legacy-wasm.data": "41d3a7336cd304693c86974b50df5f7a90d9557077b01e0a1e928b3a38fe4f86",
+      "cores/opera-thread-legacy-wasm.data": "b0e0a2f1e8c2d8e59e4b615149bb29896713010b07bd85adb5b4970149a91ae6",
+      "cores/opera-thread-wasm.data": "7e9b39f80209dfe7a279efcc81d45fbf8eda57f43c99d326fcb0478cc3092986",
+      "cores/opera-wasm.data": "3e737f4f739814c12c017a5f26cb1e43bdfe3ac6f2d3bf6e8972633df49e33d4",
       "cores/parallel_n64-legacy-wasm.data": "de0db87bb2d99c8aa6c9d70e9a101025cecf8dcd83d1c5a7ade25ac919b20485",
+      "cores/parallel_n64-thread-legacy-wasm.data": "2d3059c9321ebcdd54bec8d925732c502ae61b9b8ba8eccaa7903f26ae82c5eb",
+      "cores/parallel_n64-thread-wasm.data": "ac032be07456e7d8117c02533e6fa3a208d472a69034a9207925820695da02f5",
+      "cores/parallel_n64-wasm.data": "873755608d41a604f3eee11b631f1cbe7e4d8c4d10c92859c27941299c8ef6a6",
+      "cores/pcsx_rearmed-legacy-wasm.data": "88faee73d06c597a68a8b78e5621d97feefca134c64b623e65f0a900037456da",
+      "cores/pcsx_rearmed-thread-legacy-wasm.data": "ce15177e95ab9fa09954c5b32e17f5797844426a4f3b1dd2b296592aa223c57a",
       "cores/pcsx_rearmed-thread-wasm.data": "017cd5727be628983e26fab99c9a7f859cf7d180d7a74798a43f76cd601f2266",
       "cores/pcsx_rearmed-wasm.data": "fe5515f6c29f093f0e8c01824b213804f1f76eb9cb4c97c72fe2cc17606bfbc2",
-      "cores/pcsx_rearmed-legacy-wasm.data": "88faee73d06c597a68a8b78e5621d97feefca134c64b623e65f0a900037456da",
-      "cores/picodrive-wasm.data": "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861",
       "cores/picodrive-legacy-wasm.data": "cc42b0c95e9edfd0e5c689211e8e85e45f4525be2d814af8ca9331ef90e0620b",
-      "cores/mgba-thread-legacy-wasm.data": "6fc1184bcb0a855497ca323840a767beb7b4b3c9e4ca55d41d505cdeb0c941d8",
-      "cores/nestopia-wasm.data": "051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375",
-      "cores/mupen64plus_next-thread-legacy-wasm.data": "891b2dc361eb0a938ed68bb9434d4de571398138cc78022ecd896b765f9b4664",
-      "cores/nestopia-legacy-wasm.data": "d3b1e6d3f0abd55a174d666303e51e06a208c257207ebeb734982a32595e1ac7",
-      "cores/parallel_n64-thread-legacy-wasm.data": "2d3059c9321ebcdd54bec8d925732c502ae61b9b8ba8eccaa7903f26ae82c5eb",
-      "cores/prosystem-legacy-wasm.data": "18cb399796b85461bd357bd17b08171b3728758eed170a9992dfc79ee071864e",
-      "cores/pcsx_rearmed-thread-legacy-wasm.data": "ce15177e95ab9fa09954c5b32e17f5797844426a4f3b1dd2b296592aa223c57a",
-      "cores/prosystem-thread-wasm.data": "05ea70fc9656b0fb2027284e652c2291b5bbb6a028a5f7257a1f2bd1b7ddc743",
-      "cores/ppsspp-thread-wasm.data": "cb46c33a3a8444b707f7a03fe00414d916ab55a41e85fbf0c59611aa643252da",
-      "cores/picodrive-thread-wasm.data": "b737a921a5db2e3483872b96182fa881f00c425079bfed146136a345cd2953ac",
-      "cores/puae-legacy-wasm.data": "8d49f7b0bdb83992904a5f9a0d4b0c12e6e6b9b2e9bb619095b5ca6e6547279b",
       "cores/picodrive-thread-legacy-wasm.data": "6f8c2e42cc6fee857de4cd3651efcf9021dbe037dd2e898bc16ee59c65c9c614",
-      "cores/smsplus-wasm.data": "0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08",
-      "cores/prosystem-wasm.data": "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8",
+      "cores/picodrive-thread-wasm.data": "b737a921a5db2e3483872b96182fa881f00c425079bfed146136a345cd2953ac",
+      "cores/picodrive-wasm.data": "bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861",
+      "cores/ppsspp-thread-wasm.data": "cb46c33a3a8444b707f7a03fe00414d916ab55a41e85fbf0c59611aa643252da",
+      "cores/prboom-legacy-wasm.data": "f742576dbccb4c99f18784a633331abd22d227919147a8ff7d0864c383022cf2",
+      "cores/prboom-thread-legacy-wasm.data": "5541a19a05d7c9311403e4ca644cdf9a19977cb9758a200e24292a51f936ff06",
+      "cores/prboom-thread-wasm.data": "105e2807d0f6f11ef3606cc84ba6882cc7e45f74f7158081f7a66e2281e2c3c2",
+      "cores/prboom-wasm.data": "830686c3b5176de25de45846f8cad9153803478718e6a487dda938437ecd0c0e",
+      "cores/prosystem-legacy-wasm.data": "18cb399796b85461bd357bd17b08171b3728758eed170a9992dfc79ee071864e",
       "cores/prosystem-thread-legacy-wasm.data": "a1ac613ef49571a7999780836d0e4be18c19caa73e00d85e4c90dfa53f16680f",
-      "cores/smsplus-legacy-wasm.data": "9fcc16b3e4ad662c395542bc96a0142cded1d17cbd8e43f0d5b3205cf4f7d340",
-      "cores/snes9x-wasm.data": "eaa0bcfce67673809886e50387a80a616b719502175db64c090d04c9d75958ee",
-      "cores/smsplus-thread-wasm.data": "5963db32e75f485c5c6913918ef7b057fe50fea7cff00993e1e4eaf35403b56d",
-      "cores/snes9x-thread-wasm.data": "a42f3e39f4608ef65edaf7f803f1245bab9103c19417dbc3e4d00c5b09861bb4",
-      "cores/stella2014-legacy-wasm.data": "6dc81bb0c3c5833af69aa750491a6ecd547ec9b91c21bd55ed9a77d5b0a8dd08",
-      "cores/puae-wasm.data": "8b58d776244c650c872dcaaf8693a2d75fd92a5219c7250cf5be5f517b11f1b5",
-      "cores/snes9x-legacy-wasm.data": "7d427a575cefad98ff400493fa1d7e892da63fe7bab68979babd9cea0bfaaf3b",
+      "cores/prosystem-thread-wasm.data": "05ea70fc9656b0fb2027284e652c2291b5bbb6a028a5f7257a1f2bd1b7ddc743",
+      "cores/prosystem-wasm.data": "d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8",
+      "cores/puae-legacy-wasm.data": "8d49f7b0bdb83992904a5f9a0d4b0c12e6e6b9b2e9bb619095b5ca6e6547279b",
       "cores/puae-thread-legacy-wasm.data": "a69694ea7a51fe0e965e3b850bb589bd670c7f483d52314a12810072b26a2b48",
       "cores/puae-thread-wasm.data": "8828afb906bd6079dfce5eb8fdd79b2b6361a2136d46fd88bb532687a9224602",
+      "cores/puae-wasm.data": "8b58d776244c650c872dcaaf8693a2d75fd92a5219c7250cf5be5f517b11f1b5",
+      "cores/same_cdi-legacy-wasm.data": "818d90267a673070f54f7e019d4c1e7dafb5bb4ec425c89218710edd7d3dada6",
+      "cores/same_cdi-thread-legacy-wasm.data": "7188ad918ea2fc8e820446343989b375a4a7c15f99d640eee69e88ad41394f03",
+      "cores/same_cdi-thread-wasm.data": "454083206b01c62259526cef8c4f16647e4c59c374e504e2b58664a819eb5c3f",
+      "cores/same_cdi-wasm.data": "ecaab54bb61a05bcf02e240f3aca4d8b4b3a5085911225822347ee0daf3a9d91",
+      "cores/smsplus-legacy-wasm.data": "9fcc16b3e4ad662c395542bc96a0142cded1d17cbd8e43f0d5b3205cf4f7d340",
       "cores/smsplus-thread-legacy-wasm.data": "ae52813ae01ea7c324820fa2edb4b44ba0590372ac79e9fb7a3d6fe6d0569c17",
+      "cores/smsplus-thread-wasm.data": "5963db32e75f485c5c6913918ef7b057fe50fea7cff00993e1e4eaf35403b56d",
+      "cores/smsplus-wasm.data": "0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08",
+      "cores/snes9x-legacy-wasm.data": "7d427a575cefad98ff400493fa1d7e892da63fe7bab68979babd9cea0bfaaf3b",
       "cores/snes9x-thread-legacy-wasm.data": "ff42e32210825eeb4fe270b2bb88723f98b48f7abaa3f263d4d2b82496c256d7",
-      "cores/stella2014-wasm.data": "6c96c6b1746f3f05ca599066abe131a36c77ca61fc20a9e2a7560540457c487d",
-      "cores/vice_x64-wasm.data": "ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0",
+      "cores/snes9x-thread-wasm.data": "a42f3e39f4608ef65edaf7f803f1245bab9103c19417dbc3e4d00c5b09861bb4",
+      "cores/snes9x-wasm.data": "eaa0bcfce67673809886e50387a80a616b719502175db64c090d04c9d75958ee",
+      "cores/stella2014-legacy-wasm.data": "6dc81bb0c3c5833af69aa750491a6ecd547ec9b91c21bd55ed9a77d5b0a8dd08",
       "cores/stella2014-thread-legacy-wasm.data": "90929c7cef592ef92e896f9dcbaf95b842af12917a1a79f84eebf43ba87f33a1",
       "cores/stella2014-thread-wasm.data": "2c26366dc411d7bb92123a7ef4518b05db01be72761a59037d6f206112204d9f",
+      "cores/stella2014-wasm.data": "6c96c6b1746f3f05ca599066abe131a36c77ca61fc20a9e2a7560540457c487d",
+      "cores/vice_x128-legacy-wasm.data": "71383f4b81943b936c2c0b4258af231f6adcbf3139c2d0a17b8f20a239712c86",
+      "cores/vice_x128-thread-legacy-wasm.data": "77bbbd7e6317ed6c80a572a9bc198643e566ab278cf2f6946eab649b571a3357",
+      "cores/vice_x128-thread-wasm.data": "72f407874509d91b5901bd23baecee562e1e2fe820c5e8fdda7ac0431ae28e0b",
+      "cores/vice_x128-wasm.data": "dbac85e530b006c2d17e200c445de582c7ea272bacf333e4b4f8c1e391ed8506",
       "cores/vice_x64-legacy-wasm.data": "a0f63c3b322faa75b7f8036e197feda071a1892c1da57bb51884e3ae774e34bd",
-      "cores/vice_x64-thread-wasm.data": "ce4af43d6736327fd8772ba4b3a3e73b12bb51bd1f0f820a6ba3605e25c652f3",
-      "cores/vice_x64sc-thread-wasm.data": "e4f922e81d76fb6864e980d68d33c2d624c333c4763fc305ceaee9906da876e2",
-      "cores/virtualjaguar-legacy-wasm.data": "7bc810ba5a62377ccd59c859aa7904961e3d15480e06b9737fbd32d00bb8a887",
-      "cores/vice_x64sc-wasm.data": "77f58884c81b58721cbc4754ffc5574838219258e9390630c352a494a3f335ab",
       "cores/vice_x64-thread-legacy-wasm.data": "7d3bea8986d418b836384ec7c8a9adf958e805b8ce42bbd0b4d8a46aef7b795b",
-      "cores/yabause-wasm.data": "ab253ac263bd98e3124e2ca45ff581e97673426ed06ecec0025333060cd8127c",
-      "cores/yabause-legacy-wasm.data": "2ff77ea6321dfa5aa0e1960bc67cda7ac75a53d154c33beea8a0bae5c2e3c4b8",
+      "cores/vice_x64-thread-wasm.data": "ce4af43d6736327fd8772ba4b3a3e73b12bb51bd1f0f820a6ba3605e25c652f3",
+      "cores/vice_x64-wasm.data": "ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0",
       "cores/vice_x64sc-legacy-wasm.data": "8a22bc81c0dd7104cd23ceec5117a9f47ca9503e280e4fbc9d0346f51b75253e",
       "cores/vice_x64sc-thread-legacy-wasm.data": "bae10feba20f8d59c1068146c26bb982ccc054d6faa6ea4013f1530f1a96a5bd",
+      "cores/vice_x64sc-thread-wasm.data": "e4f922e81d76fb6864e980d68d33c2d624c333c4763fc305ceaee9906da876e2",
+      "cores/vice_x64sc-wasm.data": "77f58884c81b58721cbc4754ffc5574838219258e9390630c352a494a3f335ab",
+      "cores/vice_xpet-legacy-wasm.data": "98ac6fbb90824a77ae6480a431c465d41e8cecce39394e036648d57e86297361",
+      "cores/vice_xpet-thread-legacy-wasm.data": "fe9478d8f3598b9aff020ebfc36804af5917f464eddc4dd27a37278b3305bd56",
+      "cores/vice_xpet-thread-wasm.data": "b479ae80a9221c02e66631688bfc9f1524b1b5e54fe5d3687452dee10fce6bb1",
+      "cores/vice_xpet-wasm.data": "eef0d83f7c1af43d51c3384a07db4196ea7c2bbe1292e9e52fade3d3107513c5",
+      "cores/vice_xplus4-legacy-wasm.data": "568e282a78c363f459f59c32b2745e2c26b245a6e55771edba5028a66a8b4063",
+      "cores/vice_xplus4-thread-legacy-wasm.data": "7455b4956615fa3550c7861d4a0ae739c910c2967225393a368a3649e5c5b2ff",
+      "cores/vice_xplus4-thread-wasm.data": "15dbe842fd6635bd59ae9ad9f4c36cbffefd1fad5057532d061c7cdb13eef313",
+      "cores/vice_xplus4-wasm.data": "f96b6660211a403b687e5f905394fda655c60250db7619a335ef2ccc160bfb30",
+      "cores/vice_xvic-legacy-wasm.data": "42067705c2fd9c3861247f0d251a1481a85b5c00fb7ba93798ed0fe65b9fdd70",
+      "cores/vice_xvic-thread-legacy-wasm.data": "8d1d969f47ddc1f1c600c58f071c6fb6a27b51f0361527e2ce8f8921c72631be",
+      "cores/vice_xvic-thread-wasm.data": "9ed8464f40cd0e7f28b5afc7ff9c27f98537743a018380f892df40d51e373e51",
+      "cores/vice_xvic-wasm.data": "4c7de6f858e100e9aea93085d5aef01bdfe87399c21c0fde4e1b6c7f1da56316",
+      "cores/virtualjaguar-legacy-wasm.data": "7bc810ba5a62377ccd59c859aa7904961e3d15480e06b9737fbd32d00bb8a887",
+      "cores/virtualjaguar-thread-legacy-wasm.data": "16d9aa6a15223a6e8a6d6eb1d6937f6a9aae767ae188fffd1ca0edbdb340b57b",
       "cores/virtualjaguar-thread-wasm.data": "5da1043f1dbf5f52b53d72a044f7dc22607b99ebbe3c785387acf80c0fc6ba9f",
-      "cores/yabause-thread-wasm.data": "555fef07c65b1e9bbc1bfefd258af1a6afee163180a0ba8484ede73e01c0ae89",
       "cores/virtualjaguar-wasm.data": "584bcd9d0e051ec3cfe690d32e516cf677a9ff7e207118f4a8cc147a6e123de9",
+      "cores/yabause-legacy-wasm.data": "2ff77ea6321dfa5aa0e1960bc67cda7ac75a53d154c33beea8a0bae5c2e3c4b8",
       "cores/yabause-thread-legacy-wasm.data": "672837dd05525130dd913c5fc00b2a523d3feae54bcdca33e82628b76ac71703",
-      "cores/virtualjaguar-thread-legacy-wasm.data": "16d9aa6a15223a6e8a6d6eb1d6937f6a9aae767ae188fffd1ca0edbdb340b57b"
+      "cores/yabause-thread-wasm.data": "555fef07c65b1e9bbc1bfefd258af1a6afee163180a0ba8484ede73e01c0ae89",
+      "cores/yabause-wasm.data": "ab253ac263bd98e3124e2ca45ff581e97673426ed06ecec0025333060cd8127c"
     };
 
     function computeAssetFingerprint(key, str) {
@@ -2404,10 +2507,10 @@ SOFTWARE.
 
     function isCoreBundled(coreName) {
       if (!coreName) return false;
-      const assets = Object.values(hubState.sharedAssets || {});
+      const assets = Object.values(hubState.sharedAssets || {}).filter(isNoxedRuntimeAsset);
       const hasLoader = assets.some(a => a && a.keyHint === 'loader.js');
       const hasEmuJs = assets.some(a => a && a.keyHint === 'emulator.min.js');
-      const hasCoreWasm = assets.some(a => a && a.keyHint && a.keyHint.startsWith('cores/' + coreName));
+      const hasCoreWasm = assets.some(a => a.keyHint.endsWith('.data') && isAssetForCore(a.keyHint, coreName));
       return hasLoader && hasEmuJs && hasCoreWasm;
     }
 
@@ -2426,8 +2529,13 @@ SOFTWARE.
       if (actual !== expected) throw new Error('EmulatorJS core integrity check failed for ' + match[1]);
     }
 
-    async function fetchAndStoreRuntimeFile(relPath, isBinary) {
-      const existing = Object.values(hubState.sharedAssets || {}).find(a => a && a.keyHint === relPath);
+    function isNoxedRuntimeAsset(asset) {
+      return Boolean(asset && typeof asset.keyHint === 'string' &&
+        (asset.runtimeVersion === NOXED_RUNTIME_VERSION || EMULATORJS_CORE_SHA256[asset.keyHint]));
+    }
+
+    async function fetchAndStoreRuntimeFile(relPath, isBinary, getManifest) {
+      const existing = Object.values(hubState.sharedAssets || {}).find(a => isNoxedRuntimeAsset(a) && a.keyHint === relPath);
       if (existing) {
         if (isBinary && relPath.startsWith('cores/')) {
           const content = String(existing.content || '');
@@ -2437,36 +2545,27 @@ SOFTWARE.
         return existing;
       }
 
-      const cdns = [
-        'https://cdn.emulatorjs.org/4.2.3/data/',
-        'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@4.2.3/data/'
-      ];
-      let lastErr = null;
-      for (const base of cdns) {
-        try {
-          const resp = await fetch(base + relPath);
-          if (!resp.ok) continue;
-          let contentStr = '';
-          if (isBinary) {
-            const buf = new Uint8Array(await resp.arrayBuffer());
-            if (relPath.startsWith('cores/')) await verifyEmulatorCoreIntegrity(relPath, buf);
-            contentStr = 'nox:b64:' + encodeBytesToBase64(buf);
-          } else {
-            contentStr = await resp.text();
-          }
-          const assetId = computeAssetFingerprint(relPath, contentStr);
-          hubState.sharedAssets[assetId] = {
-            keyHint: relPath,
-            category: 'engine-core',
-            content: contentStr,
-            size: contentStr.length
-          };
-          return hubState.sharedAssets[assetId];
-        } catch (err) {
-          lastErr = err;
-        }
+      const { assetBase } = await getManifest();
+      const resp = await fetch(new URL(relPath, assetBase), { credentials: 'omit', redirect: 'error' });
+      if (!resp.ok) throw new Error('Failed to download ' + relPath);
+      let contentStr;
+      if (isBinary) {
+        const bytes = new Uint8Array(await resp.arrayBuffer());
+        await verifyEmulatorCoreIntegrity(relPath, bytes);
+        contentStr = 'nox:b64:' + encodeBytesToBase64(bytes);
+      } else {
+        contentStr = await resp.text();
       }
-      throw lastErr || new Error('Failed to download ' + relPath);
+      const assetId = computeAssetFingerprint(relPath, contentStr);
+      const asset = {
+        keyHint: relPath,
+        category: 'engine-core',
+        runtimeVersion: NOXED_RUNTIME_VERSION,
+        content: contentStr,
+        size: contentStr.length
+      };
+      hubState.sharedAssets[assetId] = asset;
+      return asset;
     }
 
     async function bundleCoreForSystem(sysId, silent, coreOverride) {
@@ -2477,28 +2576,20 @@ SOFTWARE.
       try {
         if (!silent) showToast('Bundling ' + sys.short + ' (' + coreName + ') core for offline play...', 'info');
 
-        await fetchAndStoreRuntimeFile('loader.js', false);
-        await fetchAndStoreRuntimeFile('emulator.min.js', false);
-        await fetchAndStoreRuntimeFile('emulator.min.css', false);
-        try { await fetchAndStoreRuntimeFile('cores/reports/' + coreName + '.json', false); } catch (e) {}
-        try { await fetchAndStoreRuntimeFile('compression/extract7z.js', false); } catch (e) {}
-        try { await fetchAndStoreRuntimeFile('compression/extractzip.js', false); } catch (e) {}
+        let manifest;
+        const getManifest = () => (manifest ??= readNoxedManifest(NOXED_HOST, NOXED_API_PATH, NOXED_RUNTIME_VERSION));
+        await fetchAndStoreRuntimeFile('loader.js', false, getManifest);
+        await fetchAndStoreRuntimeFile('emulator.min.js', false, getManifest);
+        await fetchAndStoreRuntimeFile('emulator.min.css', false, getManifest);
+        try { await fetchAndStoreRuntimeFile('cores/reports/' + coreName + '.json', false, getManifest); } catch (e) {}
+        try { await fetchAndStoreRuntimeFile('compression/extract7z.js', false, getManifest); } catch (e) {}
+        try { await fetchAndStoreRuntimeFile('compression/extractzip.js', false, getManifest); } catch (e) {}
 
-        const candidates = [
-          'cores/' + coreName + '-wasm.data',
-          'cores/' + coreName + '-legacy-wasm.data'
-        ];
-        let coreFetched = false;
-        for (const cPath of candidates) {
-          try {
-            await fetchAndStoreRuntimeFile(cPath, true);
-            coreFetched = true;
-            break;
-          } catch (e) {}
-        }
-        if (!coreFetched) {
-          throw new Error('Could not download WASM core for ' + coreName);
-        }
+        const variants = ['', '-legacy', '-thread', '-thread-legacy']
+          .map(suffix => 'cores/' + coreName + suffix + '-wasm.data')
+          .filter(path => EMULATORJS_CORE_SHA256[path]);
+        if (!variants.length) throw new Error('Core is missing from Noxed: ' + coreName);
+        for (const path of variants) await fetchAndStoreRuntimeFile(path, true, getManifest);
 
         renderAll();
         if (!document.getElementById('cores-modal').classList.contains('hidden')) {
@@ -3458,7 +3549,7 @@ SOFTWARE.
         "    } else if (msg.type === 'NOXDECK_HUB_TEARDOWN') {",
         "      const finalPayload = captureEmulatorSavePayload();",
         "      window.parent.postMessage({ type: 'NOXDECK_FINAL_EXIT_SAVE', gameId: " + JSON.stringify(gameId) + ", payload: finalPayload }, '*');",
-        "      __activeAudioContexts.forEach(ctx => { try { ctx.suspend(); ctx.close(); } catch(err){} });",
+        "      __activeAudioContexts.forEach(ctx => { if (ctx.state !== 'closed') ctx.close().catch(() => {}); });",
         "      __activeBlobUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch(err){} });",
         "      if (window.EJS_emulator && typeof window.EJS_emulator.pause === 'function') {",
         "        try { window.EJS_emulator.pause(); } catch(err){}",
@@ -3485,7 +3576,7 @@ SOFTWARE.
     function collectOfflineAssetsForCore(coreName) {
       const bundle = {};
       for (const asset of Object.values(hubState.sharedAssets || {})) {
-        if (!asset || asset.category !== 'engine-core' || !asset.keyHint || !asset.content) continue;
+        if (!isNoxedRuntimeAsset(asset) || asset.category !== 'engine-core' || !asset.content) continue;
         const k = asset.keyHint;
         if (
           SHARED_ENGINE_KEYS.has(k) ||
@@ -3694,7 +3785,7 @@ SOFTWARE.
         '  <div style="font-weight:700;font-size:15px">' + escapeHtml(game.title) + '</div>',
         '  <div id="nox-boot-text" style="font-size:12px;color:#a3a3a3;max-width:460px;line-height:1.5">Preparing ROM...</div>',
         '  <div id="nox-boot-actions">',
-        '    <button type="button" class="nox-err-btn primary" onclick="window.parent.postMessage({type:\'NOXDECK_RETRY_ONLINE\'}, \'*\')">Retry with Online CDN</button>',
+        '    <button type="button" class="nox-err-btn primary" onclick="window.parent.postMessage({type:\'NOXDECK_RETRY_ONLINE\'}, \'*\')">Retry with Hosted Noxed</button>',
         '    <button type="button" class="nox-err-btn" onclick="window.parent.postMessage({type:\'NOXDECK_HUB_RETURN\'}, \'*\')">Back to Library</button>',
         '  </div>',
         '</div>',
@@ -3709,16 +3800,25 @@ SOFTWARE.
         '  const TARGET_CORE = ' + JSON.stringify(targetCore) + ';',
         '  const ROM_NAME = ' + JSON.stringify(romFileName) + ';',
         '  const VIRTUAL_BASE = "https://noxdeck-offline.local/data/";',
-        '  const PRIMARY_CDN = "https://cdn.emulatorjs.org/4.2.3/data/";',
-        '  const FALLBACK_CDN = "https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@4.2.3/data/";',
+        '  const NOXED_HOST = ' + JSON.stringify(NOXED_HOST) + ';',
+        '  const NOXED_API_PATH = ' + JSON.stringify(NOXED_API_PATH) + ';',
+        '  const RUNTIME_VERSION = ' + JSON.stringify(NOXED_RUNTIME_VERSION) + ';',
+        '  const manifestUrl = new URL(NOXED_API_PATH + "manifest.json", NOXED_HOST).href;',
+        '  let hostedAssets = new URL("data/", NOXED_HOST).href;',
+        '  ' + readNoxedManifest.toString(),
         '  let gameRunning = false;',
-        '',
+        '  let bootFailed = false;',
+        '  let coreWatch;',
+        '  let slowBoot;',        '',
         '  function setStatus(txt, isErr) {',
         '    if (statusEl) {',
         '      statusEl.textContent = txt;',
         '      statusEl.style.color = isErr ? "#f87171" : "#a3a3a3";',
         '    }',
         '    if (isErr) {',
+        '      bootFailed = true;',
+        '      clearInterval(coreWatch);',
+        '      clearTimeout(slowBoot);',
         '      if (spinner) spinner.style.display = "none";',
         '      if (actionsEl) actionsEl.style.display = "flex";',
         '      if (overlay) overlay.style.display = "flex";',
@@ -3730,12 +3830,12 @@ SOFTWARE.
         '  }',
         '',
         '  window.addEventListener("error", function(ev) {',
-        '    if (!gameRunning && ev && ev.message) {',
+        '    if (!gameRunning && !bootFailed && ev && ev.message) {',
         '      setStatus("Emulator error (" + TARGET_CORE + "): " + ev.message + ". Try switching cores or retrying online.", true);',
         '    }',
         '  });',
         '  window.addEventListener("unhandledrejection", function(ev) {',
-        '    if (!gameRunning) {',
+        '    if (!gameRunning && !bootFailed) {',
         '      const msg = (ev && ev.reason && (ev.reason.message || String(ev.reason))) || "Core initialization failed";',
         '      setStatus("Emulator error (" + TARGET_CORE + "): " + msg + ". Try switching cores or retrying online.", true);',
         '    }',
@@ -3751,7 +3851,7 @@ SOFTWARE.
         '      reject(new Error("Timed out waiting for ROM bytes from NoxDeck."));',
         '    }, 12000);',
         '    function onMsg(ev) {',
-        '      if (ev.data && ev.data.type === "NOXDECK_INIT_ROM") {',
+        '      if (ev.source === window.parent && ev.data && ev.data.type === "NOXDECK_INIT_ROM") {',
         '        clearTimeout(timeout);',
         '        if (reqTimer) clearInterval(reqTimer);',
         '        window.removeEventListener("message", onMsg);',
@@ -3779,7 +3879,7 @@ SOFTWARE.
         '  const romBlobUrl = URL.createObjectURL(romBlob);',
         '',
         '  // Verify every EmulatorJS core data response before the loader can use it.',
-        '  const CORE_SHA256 = {"cores/a5200-thread-wasm.data":"dfda5a69d867f4b5f7384443f72928a22751a04e1bb0a06e0f8058c8045e54bd","cores/beetle_vb-legacy-wasm.data":"0a48fe957c002e01f7c5801765af36e5dd82410900727db5ac51459631aa888d","cores/beetle_vb-thread-legacy-wasm.data":"c2764a0873c206a961d9cb2490710f536bd101d74b77d1328222ce3883404303","cores/beetle_vb-wasm.data":"3db727a78b6a6551a4024c273069eb39c8e8f33aa78ef16a073ed7460f6ce692","cores/desmume-legacy-wasm.data":"2af5d9642356b9ff8460a04ae5ab013afe34825abaded974a9b613dab73c1d4b","cores/desmume-wasm.data":"a9fddaa4bd742e558dfe5095fa4eaf074493b591a7bc18c5f7c65d64b9fa7572","cores/a5200-wasm.data":"c82476478d6b70b9da80cccc27ca06a5fd85acf7cdd5643f230cc4d6777990ef","cores/a5200-thread-legacy-wasm.data":"0cc8adf6df0c7a7081c0bbdde3e24ac08c04a26d0d36a9c4177498023812a04f","cores/dosbox_pure-thread-legacy-wasm.data":"08091b90db3d99cbcc571512b909906033d2957c290cd1865ba957dadc994f21","cores/beetle_vb-thread-wasm.data":"e46c7fcecdf0ebfdbfb85159152352c5ee32d8297a802f9010255ce20bb61848","cores/dosbox_pure-thread-wasm.data":"d96b657d3f2be94fec41531575e2afafd1f3cceed046b73ca34d69564aa4cc11","cores/desmume-thread-wasm.data":"a7727e47669429264797bb06ff47b0558df06fd7a6bde80198cf10cdc0354090","cores/a5200-legacy-wasm.data":"f1813f8e316c59cd62ff93512389abb5a3471843557880fd3b2abd5f10d993b7","cores/fbneo-legacy-wasm.data":"9dbb6242c028f4179549f324688b654353881beb552292f939bc6171a0828b5f","cores/desmume-thread-legacy-wasm.data":"311bd36e8c4275c389e04f9c704e4ca95aa389a019753eecb5be00e35f7ad92a","cores/fbneo-wasm.data":"315a25e0bcd61d58ee0d9e8b1dbf3740b9e0ca4b7d0726f848ce1068de73437c","cores/fceumm-wasm.data":"8c449fd5c36646fb0769423ed6ffa9efbdfc21fbfdc9bac7952b559d34d5b493","cores/fceumm-thread-wasm.data":"4ad3b222c51963a95f3f44d9c99910766d54402658bf252e8ce4813b58465e2a","cores/gambatte-thread-wasm.data":"7fd8f7d94fde1e2eea02659b0bd7679b5621b60f1ff0ea4c8b02753759ba1686","cores/fbneo-thread-wasm.data":"78ed565a670462465c2e62bfdcdb2bf6bbe6691ebdb998459a4196faae07eec9","cores/fbneo-thread-legacy-wasm.data":"59386c3a3a9e0d516d92cd9a32251778d925a69e3e73193ed365cb414bbd7c14","cores/gambatte-wasm.data":"ad67c7bf57f8f8b62606048e6ea498afac5b5abc76ad8de5f9dfc2a6719374bb","cores/fceumm-legacy-wasm.data":"f1054b094e7149fd6278485bc1b2e51ff75c5259048ddb1134171e53d651f239","cores/gambatte-legacy-wasm.data":"940a7381d51223c0be0c0f98d1a988d42cc98d03c27b392cbd29cb9f357b5f62","cores/genesis_plus_gx-legacy-wasm.data":"2a1edeb68d7ec882149ed3cd5d3aa95a6ac231ebabaf82cdb56175a8b62967cc","cores/genesis_plus_gx-wasm.data":"190297a6f86757405090f1a2266f67dfe1a570a528c583434ed3641a5664f768","cores/genesis_plus_gx-thread-wasm.data":"2455919c32bbde27b6d74eadf7694ea4d137c149ce2fa7d279e54e9bee993132","cores/fceumm-thread-legacy-wasm.data":"6b62276c8a0d03bf2473d5e0c1bb78c0bdb11c31ed7fc2bb86f5c1df8a83909d","cores/gambatte-thread-legacy-wasm.data":"5d41544df5d8c4a14708de2f01f5ef47d17a2ef728306b4ccdfb3f9cbaddd644","cores/gearcoleco-wasm.data":"164e213e4d5f2c14a0f2b55da973ed5a54ef7601cb352e64c9a73ace1a7ba606","cores/gearcoleco-thread-legacy-wasm.data":"6cd53b218f45292d164abc6bf22a1c0b7a120bbe0d8ab4c243ba82bc04749be8","cores/gearcoleco-legacy-wasm.data":"64de8d0c89b3e56d52c9419d5eae7f7f93d04a4dac36eedf543e4180ec9d2ca0","cores/gearcoleco-thread-wasm.data":"c55e85e3245afe4af552d3784f9233537ae2b19dd71205fd641194a1e0c07ed5","cores/handy-thread-wasm.data":"752b877f492694258e23b0bfed6a8382aa53691346c84f862ef19b666a5fea1f","cores/genesis_plus_gx-thread-legacy-wasm.data":"988141b1d75a25eeb9e3594bd3e04c7b208e2a49219c38f2941901c91a703909","cores/mame2003_plus-wasm.data":"cb6d9c80a88b65d1579d16d02128a678f8d1cd3f51de1479e647cea27b13247b","cores/mednafen_ngp-legacy-wasm.data":"694089f04886d400b3672077ec9f32f408df26a8b204af6b4f3723197ea749c8","cores/mame2003_plus-legacy-wasm.data":"a01286082b7b2b83cc10e702afaf730f5effedb49e583a6ca73f59bc28b0c12a","cores/mednafen_ngp-wasm.data":"cdfe377bd380e418507dccda50d8664eecb06ebe1d2e5fbf5f397be859d1c83d","cores/mednafen_pce-wasm.data":"29cebda0c7a93bbcb5e67e97fe28a1886bd030715d5a25224e7d9175d1d985c3","cores/handy-legacy-wasm.data":"6fadae42b263deca542d5de8ff6b663ebfbf03d2b013b89e980b9273b873bd84","cores/handy-wasm.data":"ab49f61338fcc3b79a945b02005815066c4d9aadb8de6ab59c408dc158aaeeff","cores/mednafen_pce-legacy-wasm.data":"c3d6e52680175b5528964b2c506a462bfd330d856661f28c5a54f7114b9b9a4c","cores/mednafen_pce-thread-wasm.data":"adac686eca0e9aa33a7ae10ece0891c255c808fa4125bb4a0033b36415553464","cores/handy-thread-legacy-wasm.data":"966a5864c0143a8a8d3a5c93c0a330b65ce6716252e2438d078bc03c80250ec9","cores/mame2003_plus-thread-wasm.data":"66daad3091cface59814910d2e390eab84c37b352d7bcc185fafaf95532b8bc3","cores/mednafen_pcfx-wasm.data":"7a49a92992d463afc1f414dc5f3eff99613ae9340fbf137a10b6df0ac890f29e","cores/mednafen_pcfx-thread-wasm.data":"0cfad7733ee2f390e7fef109b8eb986ecb15ea6736fe44e4636fa51b4ab3fd56","cores/mednafen_ngp-thread-legacy-wasm.data":"3a436ece023f7e9664474dac06306746647790d872a1fbc51f3f0221a09c5745","cores/mednafen_ngp-thread-wasm.data":"645ec7adca1f769620ab0351be903b4da962394522ab78e8b9aa8be88991b9c8","cores/mednafen_pcfx-legacy-wasm.data":"77c01ee45a7c694f8397009636182b2a8b7557b0353c2ea7bade64ab4088ba3a","cores/mednafen_wswan-wasm.data":"234397276e4a8ff01485e0135ea8e89e78e60fc156120e41bd0a4dd3b4c71626","cores/mame2003_plus-thread-legacy-wasm.data":"5b60a8101fd9cbd65bee6a723eac88e0350552fb0fe939786d66f40118c1d2c3","cores/mednafen_pcfx-thread-legacy-wasm.data":"ebf3e908514e720a9198b9cca4854b7dc629a62591e42577719cbd2692beb2d4","cores/mednafen_wswan-legacy-wasm.data":"5f75fd9d9b93a5e807ef086843c603371eb1a17fed73ff7398e16c5f5ba72605","cores/mednafen_pce-thread-legacy-wasm.data":"850dc71aee33c259b066487f8104a95c9c1606afdc67ff17e88e082a4ec8b0af","cores/melonds-wasm.data":"f3ad9e42bb3ccd5c9bece23445b56e2d10d2cae8cc33a2c0591529d0a83cdfeb","cores/mednafen_psx_hw-wasm.data":"29d771779b83b4bfb2be1cf5743b26e7b2897c7fcfb87422cefe2f3a47a63e36","cores/mednafen_wswan-thread-wasm.data":"b93ab8035b9ac3cef74baa5626154a36b96492e6777faa8f1022c5df25a6c65f","cores/melonds-legacy-wasm.data":"9707c56d903daa699dbc725b065e63bc09834a94b143ee0f3b3c1520c6e3b54f","cores/mgba-wasm.data":"01fcaf6d4296ef1db6676e0c69400c4474e24572d0b2b99cc097e4ae885e02d7","cores/melonds-thread-wasm.data":"2f81a605d8eab544aabdac01ada45a21c3a8d9f9ccdf4ec1238c942cbd0631ca","cores/mgba-legacy-wasm.data":"e300d2f368c82bf61d77c972c36e367cf16408ec3d50beede080337519a3d696","cores/mgba-thread-wasm.data":"c3b948e3112067af494805730101173ee1b43900765eb113eec0fd3fc5675c3b","cores/mupen64plus_next-legacy-wasm.data":"425072f4bf94eec02633cbe9b84f47d6803dc0ec1b3c3b8de3ebbd2eb5617c3f","cores/mupen64plus_next-thread-wasm.data":"6583054c07a6c80692e69a7faa3be0f9e2ef8e6dd647fdc090238eb4dca37ccc","cores/mupen64plus_next-wasm.data":"2da1cbce9fda395e3ae83ca5787353baa159142d45ef3ea90f108b92524f76cc","cores/melonds-thread-legacy-wasm.data":"47260c5ad2355dcc324363733b4ed4b05ae01069d2ba8d896c91790ab1f89d3b","cores/mednafen_psx_hw-legacy-wasm.data":"6309e0ce0a6055fa3a0997c22c33fb0d55f775d05f6a2fa669b7ebaeb236a453","cores/mednafen_psx_hw-thread-wasm.data":"6e8c9ca50daba3d4c1e1e36f9b9328b8ff52232caf4613cfc6808d755dfcf304","cores/nestopia-thread-wasm.data":"8a57882635d8e93d97a1ff11e4a179c58df13e4f28553efee236bd82eccb7399","cores/mednafen_wswan-thread-legacy-wasm.data":"205e8dfd7ec7637eb11b252aa4e2778150d6521bf4b251da42f034c8a2110d5a","cores/parallel_n64-wasm.data":"873755608d41a604f3eee11b631f1cbe7e4d8c4d10c92859c27941299c8ef6a6","cores/mednafen_psx_hw-thread-legacy-wasm.data":"ee002127b5e4c1acdd9aa6df23b42a9c16a7ded6007a98b83ee84797d2c930b6","cores/nestopia-thread-legacy-wasm.data":"f807a17310424c1f47eb7e4f58d30122a1abe59b04f76f1000916cde976d4294","cores/parallel_n64-thread-wasm.data":"ac032be07456e7d8117c02533e6fa3a208d472a69034a9207925820695da02f5","cores/parallel_n64-legacy-wasm.data":"de0db87bb2d99c8aa6c9d70e9a101025cecf8dcd83d1c5a7ade25ac919b20485","cores/pcsx_rearmed-thread-wasm.data":"017cd5727be628983e26fab99c9a7f859cf7d180d7a74798a43f76cd601f2266","cores/pcsx_rearmed-wasm.data":"fe5515f6c29f093f0e8c01824b213804f1f76eb9cb4c97c72fe2cc17606bfbc2","cores/pcsx_rearmed-legacy-wasm.data":"88faee73d06c597a68a8b78e5621d97feefca134c64b623e65f0a900037456da","cores/picodrive-wasm.data":"bb5d50b8b88111b583977d2f7a16d01a822b3deda9205048d99ecaad2c56d861","cores/picodrive-legacy-wasm.data":"cc42b0c95e9edfd0e5c689211e8e85e45f4525be2d814af8ca9331ef90e0620b","cores/mgba-thread-legacy-wasm.data":"6fc1184bcb0a855497ca323840a767beb7b4b3c9e4ca55d41d505cdeb0c941d8","cores/nestopia-wasm.data":"051de1b67a5b582b8a1bac6b99471d4f9f883ce3b3603d00330c1a066e546375","cores/mupen64plus_next-thread-legacy-wasm.data":"891b2dc361eb0a938ed68bb9434d4de571398138cc78022ecd896b765f9b4664","cores/nestopia-legacy-wasm.data":"d3b1e6d3f0abd55a174d666303e51e06a208c257207ebeb734982a32595e1ac7","cores/parallel_n64-thread-legacy-wasm.data":"2d3059c9321ebcdd54bec8d925732c502ae61b9b8ba8eccaa7903f26ae82c5eb","cores/prosystem-legacy-wasm.data":"18cb399796b85461bd357bd17b08171b3728758eed170a9992dfc79ee071864e","cores/pcsx_rearmed-thread-legacy-wasm.data":"ce15177e95ab9fa09954c5b32e17f5797844426a4f3b1dd2b296592aa223c57a","cores/prosystem-thread-wasm.data":"05ea70fc9656b0fb2027284e652c2291b5bbb6a028a5f7257a1f2bd1b7ddc743","cores/ppsspp-thread-wasm.data":"cb46c33a3a8444b707f7a03fe00414d916ab55a41e85fbf0c59611aa643252da","cores/picodrive-thread-wasm.data":"b737a921a5db2e3483872b96182fa881f00c425079bfed146136a345cd2953ac","cores/puae-legacy-wasm.data":"8d49f7b0bdb83992904a5f9a0d4b0c12e6e6b9b2e9bb619095b5ca6e6547279b","cores/picodrive-thread-legacy-wasm.data":"6f8c2e42cc6fee857de4cd3651efcf9021dbe037dd2e898bc16ee59c65c9c614","cores/smsplus-wasm.data":"0f197c5e0000f17b2d072122a72b3f8fc1693514c4014fcd9694eec78584aa08","cores/prosystem-wasm.data":"d3483e1c155c8d26e6b7b299c8ecc58c5abcfa0c5af5f03b75a55d219e71c3c8","cores/prosystem-thread-legacy-wasm.data":"a1ac613ef49571a7999780836d0e4be18c19caa73e00d85e4c90dfa53f16680f","cores/smsplus-legacy-wasm.data":"9fcc16b3e4ad662c395542bc96a0142cded1d17cbd8e43f0d5b3205cf4f7d340","cores/snes9x-wasm.data":"eaa0bcfce67673809886e50387a80a616b719502175db64c090d04c9d75958ee","cores/smsplus-thread-wasm.data":"5963db32e75f485c5c6913918ef7b057fe50fea7cff00993e1e4eaf35403b56d","cores/snes9x-thread-wasm.data":"a42f3e39f4608ef65edaf7f803f1245bab9103c19417dbc3e4d00c5b09861bb4","cores/stella2014-legacy-wasm.data":"6dc81bb0c3c5833af69aa750491a6ecd547ec9b91c21bd55ed9a77d5b0a8dd08","cores/puae-wasm.data":"8b58d776244c650c872dcaaf8693a2d75fd92a5219c7250cf5be5f517b11f1b5","cores/snes9x-legacy-wasm.data":"7d427a575cefad98ff400493fa1d7e892da63fe7bab68979babd9cea0bfaaf3b","cores/puae-thread-legacy-wasm.data":"a69694ea7a51fe0e965e3b850bb589bd670c7f483d52314a12810072b26a2b48","cores/puae-thread-wasm.data":"8828afb906bd6079dfce5eb8fdd79b2b6361a2136d46fd88bb532687a9224602","cores/smsplus-thread-legacy-wasm.data":"ae52813ae01ea7c324820fa2edb4b44ba0590372ac79e9fb7a3d6fe6d0569c17","cores/snes9x-thread-legacy-wasm.data":"ff42e32210825eeb4fe270b2bb88723f98b48f7abaa3f263d4d2b82496c256d7","cores/stella2014-wasm.data":"6c96c6b1746f3f05ca599066abe131a36c77ca61fc20a9e2a7560540457c487d","cores/vice_x64-wasm.data":"ccc5a868163b67e21f6f4c4cc994a6290cf44ab079eaf28e3a992defa2bd66f0","cores/stella2014-thread-legacy-wasm.data":"90929c7cef592ef92e896f9dcbaf95b842af12917a1a79f84eebf43ba87f33a1","cores/stella2014-thread-wasm.data":"2c26366dc411d7bb92123a7ef4518b05db01be72761a59037d6f206112204d9f","cores/vice_x64-legacy-wasm.data":"a0f63c3b322faa75b7f8036e197feda071a1892c1da57bb51884e3ae774e34bd","cores/vice_x64-thread-wasm.data":"ce4af43d6736327fd8772ba4b3a3e73b12bb51bd1f0f820a6ba3605e25c652f3","cores/vice_x64sc-thread-wasm.data":"e4f922e81d76fb6864e980d68d33c2d624c333c4763fc305ceaee9906da876e2","cores/virtualjaguar-legacy-wasm.data":"7bc810ba5a62377ccd59c859aa7904961e3d15480e06b9737fbd32d00bb8a887","cores/vice_x64sc-wasm.data":"77f58884c81b58721cbc4754ffc5574838219258e9390630c352a494a3f335ab","cores/vice_x64-thread-legacy-wasm.data":"7d3bea8986d418b836384ec7c8a9adf958e805b8ce42bbd0b4d8a46aef7b795b","cores/yabause-wasm.data":"ab253ac263bd98e3124e2ca45ff581e97673426ed06ecec0025333060cd8127c","cores/yabause-legacy-wasm.data":"2ff77ea6321dfa5aa0e1960bc67cda7ac75a53d154c33beea8a0bae5c2e3c4b8","cores/vice_x64sc-legacy-wasm.data":"8a22bc81c0dd7104cd23ceec5117a9f47ca9503e280e4fbc9d0346f51b75253e","cores/vice_x64sc-thread-legacy-wasm.data":"bae10feba20f8d59c1068146c26bb982ccc054d6faa6ea4013f1530f1a96a5bd","cores/virtualjaguar-thread-wasm.data":"5da1043f1dbf5f52b53d72a044f7dc22607b99ebbe3c785387acf80c0fc6ba9f","cores/yabause-thread-wasm.data":"555fef07c65b1e9bbc1bfefd258af1a6afee163180a0ba8484ede73e01c0ae89","cores/virtualjaguar-wasm.data":"584bcd9d0e051ec3cfe690d32e516cf677a9ff7e207118f4a8cc147a6e123de9","cores/yabause-thread-legacy-wasm.data":"672837dd05525130dd913c5fc00b2a523d3feae54bcdca33e82628b76ac71703","cores/virtualjaguar-thread-legacy-wasm.data":"16d9aa6a15223a6e8a6d6eb1d6937f6a9aae767ae188fffd1ca0edbdb340b57b"};',
+        '  const CORE_SHA256 = ' + JSON.stringify(EMULATORJS_CORE_SHA256) + ';',
         '  async function verifyCoreIntegrity(url, bytes) {',
         '    const match = String(url).split(/[?#]/)[0].match(/(?:^|\\/)cores\\/([^/]+\\.data)$/);',
         '    if (!match) return;',
@@ -3790,19 +3890,6 @@ SOFTWARE.
         '    const actual = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");',
         '    if (actual !== expected) throw new Error("EmulatorJS core integrity check failed for " + match[1]);',
         '  }',
-        '  const noxOriginalFetchForIntegrity = window.fetch.bind(window);',
-        '  window.fetch = async function(input, init) {',
-        '    const url = typeof input === "string" ? input : (input && input.url) || "";',
-        '    // The pinned runtime checks for updates automatically on localhost.',
-        '    if (url === "https://cdn.emulatorjs.org/stable/data/version.json") {',
-        '      return new Response(JSON.stringify({ version: "4.2.3", current_version: "4.2.3" }), { headers: { "Content-Type": "application/json" } });',
-        '    }',
-        '    const response = await noxOriginalFetchForIntegrity(input, init);',
-        '    if (response.ok && /(?:^|\\/)cores\\/[^/?#]+\\.data(?:[?#]|$)/.test(url)) {',
-        '      await verifyCoreIntegrity(url, await response.clone().arrayBuffer());',
-        '    }',
-        '    return response;',
-        '  };',
         '  // Step 2: Optional Offline Core Virtual File System Setup',
         '  const offlineBlobMap = Object.create(null);',
         '  if (USE_OFFLINE) {',
@@ -3834,16 +3921,12 @@ SOFTWARE.
         '      for (const [k, bUrl] of Object.entries(offlineBlobMap)) {',
         '        if (clean === k || clean.endsWith("/" + k)) return bUrl;',
         '      }',
-        '      if (clean.endsWith("-legacy-wasm.data")) {',
-        '        const modern = clean.replace("-legacy-wasm.data", "-wasm.data");',
-        '        if (offlineBlobMap[modern]) return offlineBlobMap[modern];',
-        '      }',
         '      return null;',
         '    }',
         '',
         '    function mapVirtualToCdn(rawUrl) {',
         '      const s = String(rawUrl || "");',
-        '      if (s.startsWith(VIRTUAL_BASE)) return PRIMARY_CDN + s.slice(VIRTUAL_BASE.length);',
+        '      if (s.startsWith(VIRTUAL_BASE)) return hostedAssets + s.slice(VIRTUAL_BASE.length);',
         '      return s;',
         '    }',
         '',
@@ -3856,11 +3939,7 @@ SOFTWARE.
         '        const rel = u.slice(VIRTUAL_BASE.length).split("?")[0].toLowerCase();',
         '        if (rel === "version.json") return new Response(JSON.stringify({ version: "4.2.3", current_version: "4.2.3" }), { status: 200, headers: { "Content-Type": "application/json" } });',
         '        if (rel.startsWith("localization/") && rel.endsWith(".json")) return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });',
-        '        try {',
-        '          const r = await origFetch(PRIMARY_CDN + u.slice(VIRTUAL_BASE.length), init);',
-        '          if (r && r.ok) return r;',
-        '        } catch (e) {}',
-        '        return origFetch(FALLBACK_CDN + u.slice(VIRTUAL_BASE.length), init);',
+        '        return origFetch(hostedAssets + u.slice(VIRTUAL_BASE.length), init);',
         '      }',
         '      return origFetch(input, init);',
         '    };',
@@ -3906,10 +3985,26 @@ SOFTWARE.
         '  window.EJS_core = TARGET_CORE;',
         '  window.EJS_gameName = romPayload.fileName || ROM_NAME;',
         '  window.EJS_gameUrl = romBlobUrl;',
-        '  window.EJS_pathtodata = USE_OFFLINE ? VIRTUAL_BASE : PRIMARY_CDN;',
+        '  window.EJS_pathtodata = USE_OFFLINE ? VIRTUAL_BASE : hostedAssets;',
         '  window.EJS_startOnLoaded = true;',
-        '  // Use WASM worker threads only when the host provides cross-origin isolation.',
-        '  window.EJS_threads = ' + JSON.stringify(hubState.performanceThreads !== false) + ' && window.crossOriginIsolated === true && typeof window.SharedArrayBuffer === "function";',
+        '  window.EJS_noxedAudioBuffer = 256;',
+        '  window.EJS_noxedVideoMode = "adaptive";',
+        '  window.EJS_noxedVerifyCore = verifyCoreIntegrity;',
+        '  // Use WASM worker threads only when the launcher is cross-origin isolated.',
+        '  const threadsAvailable = window.crossOriginIsolated === true && typeof window.SharedArrayBuffer === "function";',
+        '  const requiresThreads = TARGET_CORE === "ppsspp" || TARGET_CORE === "dosbox_pure";',
+        '  if (requiresThreads && !threadsAvailable) {',
+        '    setStatus("This core needs threaded emulation. Open the Cloudflare edition of NoxDeck to play it.", true);',
+        '    const link = document.createElement("a");',
+        '    link.className = "nox-err-btn primary";',
+        '    link.href = NOXED_HOST;',
+        '    link.target = "_blank";',
+        '    link.rel = "noopener";',
+        '    link.textContent = "Open Cloudflare NoxDeck";',
+        '    actionsEl.querySelector("button.primary").replaceWith(link);',
+        '    return;',
+        '  }',
+        '  window.EJS_threads = threadsAvailable && (requiresThreads || ' + JSON.stringify(hubState.performanceThreads !== false) + ');',
         '  if (' + JSON.stringify(Boolean(hubState.performanceLowEffects)) + ') window.EJS_defaultOptions = { shader: "disabled" };',
         '  window.EJS_disableDatabases = true;',
         '  // The EmulatorJS 4.2.3 loader skips locale downloads when this flag is false.',
@@ -3921,6 +4016,8 @@ SOFTWARE.
         '  window.EJS_defaultControls = ' + defaultControlsJson + ';',
         '  window.EJS_onGameStart = function() {',
         '    gameRunning = true;',
+        '    clearInterval(coreWatch);',
+        '    clearTimeout(slowBoot);',
         '    hideOverlay();',
         '    try { window.focus(); } catch (e) {}',
         '    try {',
@@ -3934,49 +4031,69 @@ SOFTWARE.
         '    try { window.parent.postMessage({ type: "NOXDECK_BOOT_STATUS", text: "Running", isError: false }, "*"); } catch (e) {}',
 '  };',
         '',
-'  // Dismiss loading overlay once EmulatorJS mounts its canvas or Start UI',
-        '  const mountWatch = setInterval(() => {',
-        '    const root = document.getElementById("game");',
-        '    if (!root) return;',
-        '    if (root.querySelector("canvas") || root.querySelector(".ejs_start_button") || root.querySelector(".ejs_menu_bar")) {',
-        '      gameRunning = true;',
-        '      hideOverlay();',
-        '      clearInterval(mountWatch);',
+        '  function showEngineLinks() {',
+        '    if (actionsEl.querySelector("[data-engine-status]")) return;',
+        '    for (const [label, href] of [["Open manifest", manifestUrl], ["Open Noxed version", new URL("data/version.json", NOXED_HOST).href], ["Open Cloudflare NoxDeck", NOXED_HOST]]) {',
+        '      const link = document.createElement("a");',
+        '      link.className = "nox-err-btn";',
+        '      link.href = href;',
+        '      link.target = "_blank";',
+        '      link.rel = "noopener";',
+        '      link.dataset.engineStatus = "true";',
+        '      link.textContent = label;',
+        '      actionsEl.append(link);',
         '    }',
-        '  }, 200);',
+        '  }',
         '',
-        '  // If still stuck after 18s without canvas, show helpful recovery controls',
-        '  setTimeout(() => {',
-        '    if (!gameRunning) {',
-        '      setStatus("Still loading " + TARGET_CORE + "... Check your internet connection, try switching cores above, or click Retry with Online CDN.", true);',
-        '    }',
-        '  }, 18000);',
-        '',
-        '  function injectScript(src) {',
-        '    return new Promise((res, rej) => {',
-        '      const s = document.createElement("script");',
-        '      s.src = src;',
-        '      s.onload = res;',
-        '      s.onerror = rej;',
-        '      document.body.appendChild(s);',
+        '  function injectScript(src, hosted) {',
+        '    return new Promise((resolve, reject) => {',
+        '      const script = document.createElement("script");',
+        '      if (hosted) script.crossOrigin = "anonymous";',
+        '      script.src = src;',
+        '      const timeout = setTimeout(() => {',
+        '        script.remove();',
+        '        reject(new Error("Timed out loading Noxed loader.js."));',
+        '      }, 12000);',
+        '      script.onload = () => { clearTimeout(timeout); resolve(); };',
+        '      script.onerror = () => { clearTimeout(timeout); reject(new Error("Noxed loader.js could not be loaded. Check that the full data folder is deployed with cross-origin access.")); };',
+        '      document.body.appendChild(script);',
         '    });',
         '  }',
         '',
         '  try {',
-        '    setStatus("Booting " + TARGET_CORE + (USE_OFFLINE ? " (offline bundle)..." : " (EmulatorJS CDN)..."));',
-        '    if (USE_OFFLINE && offlineBlobMap["loader.js"]) {',
-        '      await injectScript(offlineBlobMap["loader.js"]);',
-        '    } else {',
-        '      try {',
-        '        await injectScript(PRIMARY_CDN + "loader.js");',
-        '      } catch (primaryErr) {',
-        '        setStatus("Primary CDN unreachable — switching to jsDelivr mirror...");',
-        '        window.EJS_pathtodata = FALLBACK_CDN;',
-        '        await injectScript(FALLBACK_CDN + "loader.js");',
-        '      }',
+        '    const offlineLoader = USE_OFFLINE && offlineBlobMap["loader.js"];',
+        '    let loaderUrl = offlineLoader;',
+        '    if (!offlineLoader) {',
+        '      setStatus("Requesting the Noxed manifest…");',
+        '      const manifest = await readNoxedManifest(NOXED_HOST, NOXED_API_PATH, RUNTIME_VERSION);',
+        '      hostedAssets = manifest.assetBase;',
+        '      window.EJS_pathtodata = hostedAssets;',
+        '      loaderUrl = manifest.loaderUrl;',
         '    }',
+        '    setStatus("Booting " + TARGET_CORE + (offlineLoader ? " (offline bundle)…" : " (hosted Noxed)…"));',
+        '    await injectScript(loaderUrl, !offlineLoader);',
+        '    if (gameRunning || bootFailed) return;',
+        '    coreWatch = setInterval(() => {',
+        '      const error = document.querySelector("#game .ejs_error_text");',
+        '      if (error) {',
+        '        setStatus(error.textContent.trim() || "Noxed could not start this core.", true);',
+        '        showEngineLinks();',
+        '        return;',
+        '      }',
+        '      const progress = document.querySelector("#game .ejs_loading_text");',
+        '      if (progress && progress.textContent.trim() && statusEl && statusEl.textContent !== progress.textContent.trim()) {',
+        '        setStatus(progress.textContent.trim());',
+        '      }',
+        '    }, 200);',
+        '    slowBoot = setTimeout(() => {',
+        '      if (!gameRunning && !bootFailed) {',
+        '        setStatus("Still waiting for " + TARGET_CORE + ". Current step: " + statusEl.textContent, true);',
+        '        showEngineLinks();',
+        '      }',
+        '    }, 30000);',
         '  } catch (bootErr) {',
-        '    setStatus("Could not load EmulatorJS runtime. Check your connection or bundle cores for offline play.", true);',
+        '    setStatus(bootErr.message || "Could not load Noxed.", true);',
+        '    showEngineLinks();',
         '  }',
         '})();',
         '<\/script>',
@@ -5098,7 +5215,7 @@ SOFTWARE.
         '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Sessions</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.sessions + '</div></div>',
         '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Games played</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.uniqueGames + '</div></div>',
         '  <div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-3"><div class="text-[10px] uppercase tracking-wider text-neutral-500">Systems played</div><div class="text-lg font-display font-bold text-white mt-1">' + stats.systemsPlayed + '</div></div>',
-        '  <div class="nox-gamerscore-card rounded-2xl bg-neutral-950 border border-amber-800/50 p-3"><div class="text-[10px] uppercase tracking-wider text-amber-300">NoxDeck GamerScore</div><div class="text-lg font-display font-bold text-amber-200 mt-1">' + gamerScore + ' GS</div></div>',
+        '  <div class="nox-gamerscore-card rounded-2xl border p-3"><div class="text-[10px] uppercase tracking-wider">NoxDeck Gamerscore</div><div class="text-lg font-display font-bold mt-1">' + gamerScore + ' GS</div></div>',
         '</div>',
         '<div class="rounded-2xl bg-neutral-950 border border-neutral-800 p-4">',
         '  <div class="flex items-center justify-between gap-3 text-xs"><span class="font-semibold text-white">Library milestone progress</span><span class="font-mono text-amber-300">' + unlockedCount + ' / ' + ACHIEVEMENT_DEFINITIONS.length + ' (' + pct + '%)</span></div>',
