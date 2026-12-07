@@ -7,7 +7,7 @@ NES, SNES, GBA, NDS, N64
 
 
 https://noxdeck-noxed.ilikeamen.workers.dev/
-[online version is running a experimental fork of Emulator.js]
+- [running a experimental fork of Emulator.js]
 
 
 - Emulation Credits & Licensing: This project uses EmulatorJS (licensed under GPLv3) to run RetroArch (licensed under GPLv3) and libretro emulation cores compiled to WebAssembly. All trademarks belong to their respective owners. This project is independent and not affiliated with or endorsed by the EmulatorJS, RetroArch, or libretro teams.
